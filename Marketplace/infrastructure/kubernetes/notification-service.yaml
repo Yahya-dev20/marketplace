@@ -1,0 +1,54 @@
+﻿apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  namespace: marketplace
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification-service
+  template:
+    metadata:
+      labels:
+        app: notification-service
+    spec:
+      containers:
+        - name: notification-service
+          image: marketplace/notification-service:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8085
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "768Mi"
+          envFrom:
+            - configMapRef:
+                name: marketplace-config
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=70"
+            - name: NOTIFICATION_DB_URL
+              value: "jdbc:postgresql://postgres:5432/notification_db"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: marketplace-db
+                  key: postgres-password
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+  namespace: marketplace
+spec:
+  selector:
+    app: notification-service
+  ports:
+    - port: 8085
+      targetPort: 8085
+  type: ClusterIP

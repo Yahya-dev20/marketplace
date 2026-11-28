@@ -1,0 +1,28 @@
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: marketplace-config
+  namespace: marketplace
+data:
+  POSTGRES_HOST: "postgres"
+
+  USER_SERVICE_URL: "http://user-service:8081"
+  CATALOG_SERVICE_URL: "http://catalog-service:8082"
+  CART_SERVICE_URL: "http://cart-service:8083"
+  ORDER_SERVICE_URL: "http://order-service:8084"
+  NOTIFICATION_SERVICE_URL: "http://notification-service:8085"
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: marketplace
+data:
+  01-databases.sql: |
+    CREATE DATABASE user_db;
+    CREATE DATABASE catalog_db;
+    CREATE DATABASE cart_db;
+    CREATE DATABASE order_db;
+    CREATE DATABASE notification_db;
