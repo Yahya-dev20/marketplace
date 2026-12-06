@@ -1,5 +1,5 @@
-#!/bin/sh
-set -eu
+#!/usr/bin/env bash
+set -euo pipefail
 
 services='user-service catalog-service cart-service order-service notification-service api-gateway frontend'
 tag="ci-${BUILD_NUMBER:?BUILD_NUMBER requis}"
@@ -36,12 +36,9 @@ case "${1:-}" in
         done
         ;;
     load)
-        archive=$(mktemp)
-        trap 'rm -f "$archive"' EXIT
         set --
         for service in $services; do set -- "$@" "marketplace/$service:$tag"; done
-        docker save -o "$archive" "$@"
-        docker exec -i "$kind_node" ctr --namespace k8s.io images import - < "$archive"
+        docker save "$@" | docker exec -i "$kind_node" ctr --namespace k8s.io images import -
         ;;
     deploy)
         for service in $services; do
