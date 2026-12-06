@@ -14,6 +14,8 @@ Technologies :
 
 Le job `marketplace-ci` suit `main` et charge `Marketplace/Jenkinsfile` depuis la racine Git. Il utilise la base Docker `marketplace-postgres` sur le réseau `marketplace-ci` pour la CI. PostgreSQL dans Kind sert à l’application déployée.
 
+Initialiser la base de CI avec `user_db`, `catalog_db`, `cart_db`, `order_db` et `notification_db`. Jenkins utilise la credential `marketplace-db-password` de type **Secret text**.
+
 Après la CI, le pipeline construit les sept images applicatives sous le tag `ci-<numéro du build>`. Il importe les images dans le nœud `devops-marketplace-control-plane`, met à jour les Deployments du namespace `marketplace`, attend leurs rollouts, puis appelle le catalogue depuis le pod frontend. Le Deployment PostgreSQL est géré séparément.
 
 L’image Jenkins de laboratoire se construit depuis `infrastructure/jenkins`. Le conteneur monte `jenkins_home` sur `/var/jenkins_home` et le socket du moteur Docker, conserve le réseau `marketplace-ci`, et rejoint le réseau `kind`. Configure le GID numérique du socket comme groupe supplémentaire du conteneur. Le kubeconfig interne de Kind est disponible dans Jenkins sous `/var/jenkins_home/kubeconfig-kind`, avec lecture limitée à l’utilisateur Jenkins. Cet accès Docker et Kubernetes est réservé au laboratoire local.

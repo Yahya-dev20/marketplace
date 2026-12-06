@@ -272,7 +272,8 @@ pipeline {
                                 user-service:user_db \
                                 catalog-service:catalog_db \
                                 cart-service:cart_db \
-                                order-service:order_db
+                                order-service:order_db \
+                                notification-service:notification_db
                             do
 
                                 service=${entry%%:*}
@@ -290,7 +291,6 @@ pipeline {
                             done
 
                             for service in \
-                                notification-service \
                                 api-gateway
                             do
 
