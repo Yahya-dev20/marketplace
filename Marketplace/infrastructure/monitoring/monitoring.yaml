@@ -1,0 +1,220 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: marketplace-monitoring
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus
+  namespace: marketplace-monitoring
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+    scrape_configs:
+      - job_name: prometheus
+        static_configs:
+          - targets: ['localhost:9090']
+      - job_name: marketplace-http
+        metrics_path: /probe
+        params:
+          module: [http_2xx]
+        static_configs:
+          - targets:
+              - http://frontend.marketplace.svc.cluster.local/
+              - http://frontend.marketplace.svc.cluster.local/api/catalog/products
+              - http://api-gateway.marketplace.svc.cluster.local:8080/actuator/health
+              - http://user-service.marketplace.svc.cluster.local:8081/actuator/health
+              - http://catalog-service.marketplace.svc.cluster.local:8082/actuator/health
+              - http://cart-service.marketplace.svc.cluster.local:8083/actuator/health
+              - http://order-service.marketplace.svc.cluster.local:8084/actuator/health
+              - http://notification-service.marketplace.svc.cluster.local:8085/actuator/health
+        relabel_configs:
+          - {source_labels: [__address__], target_label: __param_target}
+          - {source_labels: [__param_target], target_label: instance}
+          - {target_label: __address__, replacement: 'blackbox:9115'}
+      - job_name: marketplace-postgres
+        metrics_path: /probe
+        params:
+          module: [tcp_connect]
+        static_configs:
+          - targets: ['postgres.marketplace.svc.cluster.local:5432']
+        relabel_configs:
+          - {source_labels: [__address__], target_label: __param_target}
+          - {source_labels: [__param_target], target_label: instance}
+          - {target_label: __address__, replacement: 'blackbox:9115'}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana
+  namespace: marketplace-monitoring
+data:
+  datasource.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: marketplace-prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus:9090
+        isDefault: true
+  provider.yaml: |
+    apiVersion: 1
+    providers:
+      - name: Marketplace
+        type: file
+        options:
+          path: /var/lib/grafana/dashboards
+  dashboard.json: |
+    {
+      "uid": "marketplace-health",
+      "title": "Marketplace — disponibilité et temps de réponse",
+      "schemaVersion": 39,
+      "refresh": "15s",
+      "time": {"from": "now-30m", "to": "now"},
+      "panels": [
+        {
+          "id": 1,
+          "title": "Sondes disponibles",
+          "type": "stat",
+          "gridPos": {"h": 5, "w": 24, "x": 0, "y": 0},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "targets": [{"refId": "A", "expr": "sum(probe_success{job=~\"marketplace-.*\"})", "instant": true}]
+        },
+        {
+          "id": 2,
+          "title": "Temps de réponse par service",
+          "type": "timeseries",
+          "gridPos": {"h": 10, "w": 24, "x": 0, "y": 5},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+          "targets": [{"refId": "A", "expr": "probe_duration_seconds{job=~\"marketplace-.*\"}", "legendFormat": "{{instance}}"}]
+        }
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blackbox
+  namespace: marketplace-monitoring
+spec:
+  selector:
+    matchLabels: {app: blackbox}
+  template:
+    metadata:
+      labels: {app: blackbox}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: blackbox
+          image: prom/blackbox-exporter:v0.27.0
+          ports: [{containerPort: 9115}]
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {memory: 128Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blackbox
+  namespace: marketplace-monitoring
+spec:
+  selector: {app: blackbox}
+  ports: [{port: 9115}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: marketplace-monitoring
+spec:
+  selector:
+    matchLabels: {app: prometheus}
+  template:
+    metadata:
+      labels: {app: prometheus}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {fsGroup: 65534}
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v3.5.1
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time=2d
+          ports: [{containerPort: 9090}]
+          readinessProbe:
+            httpGet: {path: /-/ready, port: 9090}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/prometheus, readOnly: true}
+            - {name: data, mountPath: /prometheus}
+      volumes:
+        - name: config
+          configMap: {name: prometheus}
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: marketplace-monitoring
+spec:
+  selector: {app: prometheus}
+  ports: [{port: 9090}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: marketplace-monitoring
+spec:
+  selector:
+    matchLabels: {app: grafana}
+  template:
+    metadata:
+      labels: {app: grafana}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {fsGroup: 472}
+      containers:
+        - name: grafana
+          image: grafana/grafana:12.3.1
+          ports: [{containerPort: 3000}]
+          env:
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: grafana-admin, key: password}
+            - {name: GF_USERS_ALLOW_SIGN_UP, value: 'false'}
+            - {name: GF_ANALYTICS_REPORTING_ENABLED, value: 'false'}
+          readinessProbe:
+            httpGet: {path: /api/health, port: 3000}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/grafana}
+            - {name: config, mountPath: /var/lib/grafana/dashboards/dashboard.json, subPath: dashboard.json, readOnly: true}
+            - {name: config, mountPath: /etc/grafana/provisioning/datasources/marketplace.yaml, subPath: datasource.yaml, readOnly: true}
+            - {name: config, mountPath: /etc/grafana/provisioning/dashboards/marketplace.yaml, subPath: provider.yaml, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: grafana}
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: marketplace-monitoring
+spec:
+  selector: {app: grafana}
+  ports: [{port: 3000}]

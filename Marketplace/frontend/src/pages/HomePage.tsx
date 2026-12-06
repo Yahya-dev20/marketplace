@@ -12,7 +12,7 @@ export default function HomePage() {
             Découvrez notre marketplace <em>multi-vendeurs</em>
           </h1>
           <p>
-            Des boutiques à explorer. Des produits à découvrir. Retrouvez toutes
+            Explorez les boutiques et les nouveautés du catalogue. Retrouvez toutes
             vos envies au même endroit.
           </p>
           <div className="hero-actions">

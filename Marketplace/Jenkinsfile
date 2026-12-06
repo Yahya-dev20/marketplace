@@ -449,6 +449,23 @@ pipeline {
             }
         }
 
+        stage('15 - Docker Build') {
+            steps {
+                dir('Marketplace') { sh 'sh infrastructure/jenkins/deploy.sh build' }
+            }
+        }
+
+        stage('16 - Load images into Kind') {
+            steps {
+                dir('Marketplace') { sh 'sh infrastructure/jenkins/deploy.sh load' }
+            }
+        }
+
+        stage('17 - Deploy Kubernetes') {
+            steps {
+                dir('Marketplace') { sh 'sh infrastructure/jenkins/deploy.sh deploy' }
+            }
+        }
 
     }
 
@@ -473,7 +490,7 @@ pipeline {
         }
 
         success {
-            echo 'SUCCESS : CI DevOps-M terminee.'
+            echo 'SUCCESS : CI/CD DevOps-M terminee.'
         }
 
         failure {
