@@ -18,6 +18,8 @@ Initialiser la base de CI avec `user_db`, `catalog_db`, `cart_db`, `order_db` et
 
 Après la CI, le pipeline construit les sept images applicatives sous le tag `ci-<numéro du build>`. Il importe les images dans le nœud `devops-marketplace-control-plane`, met à jour les Deployments du namespace `marketplace`, attend leurs rollouts, puis appelle le catalogue depuis le pod frontend. Le Deployment PostgreSQL est géré séparément.
 
+Le CD intègre directement les JAR et le dossier `frontend/dist` produits par la CI. Les images locales `marketplace/<composant>:1.0` servent de bases d’exécution. Sur un nouveau poste, les construire une fois avec les Dockerfiles de chaque composant. Pour actualiser Java ou Nginx, reconstruire ces images de base et utiliser un nouveau `CD_BASE_TAG`.
+
 L’image Jenkins de laboratoire se construit depuis `infrastructure/jenkins`. Le conteneur monte `jenkins_home` sur `/var/jenkins_home` et le socket du moteur Docker, conserve le réseau `marketplace-ci`, et rejoint le réseau `kind`. Configure le GID numérique du socket comme groupe supplémentaire du conteneur. Le kubeconfig interne de Kind est disponible dans Jenkins sous `/var/jenkins_home/kubeconfig-kind`, avec lecture limitée à l’utilisateur Jenkins. Cet accès Docker et Kubernetes est réservé au laboratoire local.
 
 ## Démonstration
