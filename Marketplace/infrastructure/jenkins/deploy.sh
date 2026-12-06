@@ -37,17 +37,11 @@ case "${1:-}" in
         ;;
     load)
         archive=$(mktemp)
-        remote_archive="/tmp/marketplace-$tag.tar"
-        cleanup() {
-            rm -f "$archive"
-            docker exec "$kind_node" rm -f "$remote_archive" >/dev/null 2>&1 || true
-        }
-        trap cleanup EXIT
+        trap 'rm -f "$archive"' EXIT
         set --
         for service in $services; do set -- "$@" "marketplace/$service:$tag"; done
         docker save -o "$archive" "$@"
-        docker cp "$archive" "$kind_node:$remote_archive"
-        docker exec "$kind_node" ctr --namespace k8s.io images import "$remote_archive"
+        docker exec -i "$kind_node" ctr --namespace k8s.io images import - < "$archive"
         ;;
     deploy)
         for service in $services; do
@@ -56,7 +50,12 @@ case "${1:-}" in
         for service in $services; do
             kubectl -n "$namespace" rollout status "deployment/$service" --timeout=180s
         done
-        kubectl -n "$namespace" exec deploy/frontend -- wget -qO /dev/null http://127.0.0.1/api/catalog/products
+        attempt=1
+        until kubectl -n "$namespace" exec deploy/frontend -- wget -qO /dev/null http://127.0.0.1/api/catalog/products; do
+            if [ "$attempt" -ge 30 ]; then exit 1; fi
+            attempt=$((attempt + 1))
+            sleep 4
+        done
         kubectl -n "$namespace" get deployments
         ;;
     *) echo 'Usage: deploy.sh build|load|deploy' >&2; exit 2 ;;
