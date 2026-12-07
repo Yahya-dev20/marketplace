@@ -18,6 +18,7 @@ if [ -z "${JENKINS_ADMIN_PASSWORD:-}" ]; then
     chmod 600 "$env_file"
 fi
 export POSTGRES_PASSWORD JENKINS_ADMIN_PASSWORD
+export JENKINS_DEMO_USERNAME JENKINS_DEMO_PASSWORD
 if [ -n "${SONAR_TOKEN:-}" ]; then
     export SONAR_TOKEN
     SONARQUBE_ENABLED=true
@@ -36,7 +37,7 @@ kind get kubeconfig --internal --name devops-marketplace |
     docker run --rm -i --user 0 \
         -v marketplace_jenkins_home:/var/jenkins_home \
         marketplace/jenkins:local \
-        sh -c 'cat > /var/jenkins_home/kubeconfig-kind && chown -R 1000:1000 /var/jenkins_home && chmod 600 /var/jenkins_home/kubeconfig-kind'
+        sh -c 'cat > /var/jenkins_home/kubeconfig-kind && mkdir -p /var/jenkins_home/init.groovy.d && cp /usr/share/jenkins/ref/init.groovy.d/01-marketplace.groovy /var/jenkins_home/init.groovy.d/01-marketplace.groovy && chown -R 1000:1000 /var/jenkins_home && chmod 600 /var/jenkins_home/kubeconfig-kind'
 
 if docker container inspect jenkins >/dev/null 2>&1; then
     docker rm -f jenkins >/dev/null
@@ -48,10 +49,11 @@ docker run -d --name jenkins --restart unless-stopped \
     -v marketplace_jenkins_home:/var/jenkins_home \
     -v /var/run/docker.sock:/var/run/docker.sock \
     -e POSTGRES_PASSWORD -e JENKINS_ADMIN_PASSWORD \
+    -e JENKINS_DEMO_USERNAME -e JENKINS_DEMO_PASSWORD \
     -e SONAR_TOKEN -e SONARQUBE_ENABLED \
     -e JAVA_OPTS=-Djenkins.install.runSetupWizard=false \
     -e KUBECONFIG=/var/jenkins_home/kubeconfig-kind \
     marketplace/jenkins:local >/dev/null
 docker network connect kind jenkins
-echo 'Jenkins starting at http://127.0.0.1:8090 (user: admin).'
-echo "Admin password is in $env_file (JENKINS_ADMIN_PASSWORD)."
+echo "Jenkins starting at http://127.0.0.1:8090 (demo user: ${JENKINS_DEMO_USERNAME:-admin})."
+echo "Account passwords are in $env_file."

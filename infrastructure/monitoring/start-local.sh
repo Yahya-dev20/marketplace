@@ -16,14 +16,20 @@ if [ -z "${GRAFANA_ADMIN_PASSWORD:-}" ]; then
     printf '\nGRAFANA_ADMIN_PASSWORD=%s\n' "$GRAFANA_ADMIN_PASSWORD" >> "$env_file"
     chmod 600 "$env_file"
 fi
+GRAFANA_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
 
 context=kind-devops-marketplace
 kubectl --context "$context" apply -f "$root/infrastructure/monitoring/namespace.yaml"
-printf '%s' "$GRAFANA_ADMIN_PASSWORD" |
+secret_result=$(printf '%s' "$GRAFANA_ADMIN_PASSWORD" |
     kubectl --context "$context" -n marketplace-monitoring create secret generic grafana-admin \
+        --from-literal=username="$GRAFANA_ADMIN_USER" \
         --from-file=password=/dev/stdin --dry-run=client -o yaml |
-    kubectl --context "$context" apply -f -
+    kubectl --context "$context" apply -f -)
+printf '%s\n' "$secret_result"
 kubectl --context "$context" apply -f "$root/infrastructure/monitoring/monitoring.yaml"
+if [[ "$secret_result" == *configured* ]]; then
+    kubectl --context "$context" -n marketplace-monitoring rollout restart deployment/grafana
+fi
 
 for deployment in blackbox prometheus grafana; do
     kubectl --context "$context" -n marketplace-monitoring rollout status "deployment/$deployment" --timeout=180s

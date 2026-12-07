@@ -15,6 +15,8 @@ import hudson.util.Secret
 
 def jenkins = Jenkins.get()
 def adminPassword = System.getenv('JENKINS_ADMIN_PASSWORD')
+def demoUsername = System.getenv('JENKINS_DEMO_USERNAME')
+def demoPassword = System.getenv('JENKINS_DEMO_PASSWORD')
 def dbPassword = System.getenv('POSTGRES_PASSWORD')
 def sonarToken = System.getenv('SONAR_TOKEN')
 if (!adminPassword || !dbPassword) {
@@ -25,6 +27,10 @@ if (!(jenkins.securityRealm instanceof HudsonPrivateSecurityRealm)) {
     def realm = new HudsonPrivateSecurityRealm(false)
     realm.createAccount('admin', adminPassword)
     jenkins.setSecurityRealm(realm)
+}
+def realm = (HudsonPrivateSecurityRealm) jenkins.securityRealm
+if (demoUsername && demoPassword && !realm.getAllUsers().any { it.id == demoUsername }) {
+    realm.createAccount(demoUsername, demoPassword)
 }
 def authorization = new FullControlOnceLoggedInAuthorizationStrategy()
 authorization.setAllowAnonymousRead(false)
