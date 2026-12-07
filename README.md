@@ -22,6 +22,10 @@ Le CD intègre directement les JAR et le dossier `frontend/dist` produits par la
 
 L’image Jenkins de laboratoire se construit depuis `infrastructure/jenkins`. Le conteneur monte `jenkins_home` sur `/var/jenkins_home` et le socket du moteur Docker, conserve le réseau `marketplace-ci`, et rejoint le réseau `kind`. Configure le GID numérique du socket comme groupe supplémentaire du conteneur. Le kubeconfig interne de Kind est disponible dans Jenkins sous `/var/jenkins_home/kubeconfig-kind`, avec lecture limitée à l’utilisateur Jenkins. Cet accès Docker et Kubernetes est réservé au laboratoire local.
 
+## Demo data
+
+The repeatable `scripts/seed_demo.py` script creates fictional sellers, shops, categories, and products through the HTTP API. Set `DEMO_SELLER_PASSWORD` in your environment, forward `svc/frontend` to local port `18080`, then run `python scripts/seed_demo.py` from the repository root. The password is stored only in the ignored `infrastructure/docker/.env` file on this machine. If user ID 1 already belongs to someone else, the script leaves that account untouched and skips demo cart and order data.
+
 ## Démonstration
 
 1. Dans Jenkins, ouvrir le build du job `marketplace-ci` et relever son numéro, le commit Git et le résultat des stages Docker Build, Load images into Kind et Deploy Kubernetes.
