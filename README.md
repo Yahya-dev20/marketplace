@@ -1,52 +1,46 @@
-﻿# DevOps-M - Marketplace Multi-Vendeurs
+# DevOps-M: multi-vendor marketplace
 
-Projet DevOps avec 5 microservices Spring Boot.
+DevOps-M is a local, zero-cost cloud and DevOps laboratory. The marketplace has five Spring Boot microservices, an API gateway, a React frontend, and PostgreSQL. The main deliverable is the automated path from a GitHub push to a tested, scanned deployment in Kind, with monitoring.
 
-Technologies :
-- Java 21 / Spring Boot
-- React / TypeScript
-- PostgreSQL
-- Docker / Kubernetes
-- Jenkins (Terraform and Ansible are planned, with no configuration committed yet)
-- Prometheus / Grafana
+## Local setup (Linux)
 
-## Pipeline Jenkins
+Requirements: Docker, Kind, kubectl, Java 21, Node 24, Terraform, and Ansible. Keep at least 10% of the disk free before starting SonarQube. Use the repository root for commands unless a directory is specified.
 
-Le job `marketplace-ci` suit `main` et charge `Jenkinsfile` depuis la racine Git. Il utilise la base Docker `marketplace-postgres` sur le réseau `docker_default` pour la CI. PostgreSQL dans Kind sert à l’application déployée.
+1. Create `infrastructure/docker/.env` with `POSTGRES_PASSWORD` and `DEMO_SELLER_PASSWORD`, using strong random values, and run `chmod 600 infrastructure/docker/.env`. This file is ignored by Git.
+2. Start the CI database: `docker compose --env-file infrastructure/docker/.env -f infrastructure/docker/compose.yaml up -d postgres`.
+3. On a **new machine only**, create Kind with `cd infrastructure/terraform && terraform init && terraform apply`. Terraform creates `devops-marketplace` from `kindest/node:v1.37.0`. This checkout already had a manually created cluster; do not apply Terraform over that cluster or delete it just to obtain Terraform state. The `.terraform.lock.hcl` file is committed; Terraform state stays local and ignored.
+4. Build each backend JAR with `sh ./mvnw -B -DskipTests package` in its service directory. In `frontend`, run `npm ci && npm run build`. Then, from the repository root, run `bash infrastructure/jenkins/bootstrap-images.sh` to build fresh base images for the seven components.
+5. Run `ansible-playbook -i localhost, infrastructure/ansible/local.yml`. It configures the marketplace namespace, database Secret, application manifests, and Prometheus/Grafana on the named Kind context. It can be rerun safely.
+6. Run `bash infrastructure/jenkins/start-local.sh`. Jenkins starts at <http://127.0.0.1:8090/> as `admin`; its password is generated in the ignored `.env` file. The `marketplace-ci` job polls GitHub `main` every two minutes.
 
-Initialiser la base de CI avec `user_db`, `catalog_db`, `cart_db`, `order_db` et `notification_db`. Jenkins utilise la credential `marketplace-db-password` de type **Secret text**.
+The Jenkins container uses the host Docker socket and an internal Kind kubeconfig for this local laboratory. Keep those credentials and the `.env` file private.
 
-Après la CI, le pipeline construit les sept images applicatives sous le tag `ci-<numéro du build>`. Il importe les images dans le nœud `devops-marketplace-control-plane`, met à jour les Deployments du namespace `marketplace`, attend leurs rollouts, puis appelle le catalogue depuis le pod frontend. Le Deployment PostgreSQL est géré séparément.
+## Pipeline and security
 
-Le CD intègre directement les JAR et le dossier `frontend/dist` produits par la CI. Les images locales `marketplace/<composant>:1.0` servent de bases d’exécution. Sur un nouveau poste, compiler les six JAR avec `./mvnw -B -DskipTests package` dans chaque service, construire le frontend avec `npm ci && npm run build`, puis lancer `bash infrastructure/jenkins/bootstrap-images.sh` depuis la racine du dépôt. Pour actualiser Java ou Nginx, reconstruire ces images de base et utiliser un nouveau `CD_BASE_TAG`.
+`Jenkinsfile` runs Java compilation, Checkstyle, Maven tests and integration tests, frontend lint/tests/build, and `npm audit --audit-level=high`. It builds seven `ci-<build number>` images, scans each with Trivy 0.77.0, imports them into Kind, and updates Kubernetes Deployments. Trivy writes JSON reports to Jenkins build artifacts and blocks deployment on **fixable critical** vulnerabilities. Its vulnerability databases are cached in the `marketplace_trivy_cache` Docker volume. The optional OWASP dependency-check stage requires an NVD API key and the `RUN_SECURITY_SCAN` build parameter.
 
-On Linux, start the local Kind cluster and CI PostgreSQL first, then run `bash infrastructure/jenkins/start-local.sh` from the repository root. It builds the Jenkins image, installs the required plugins, creates the `marketplace-ci` job, adds the database credential, and starts Jenkins at `http://127.0.0.1:8090`. The admin password is saved in the ignored `infrastructure/docker/.env` file. The job polls GitHub `main` every two minutes. The Jenkins container joins `docker_default` for CI PostgreSQL and `kind` for the Kubernetes API. The local Docker socket and internal Kind kubeconfig give this Jenkins instance control over the local lab environment.
+SonarQube is available as an additional local quality gate. Run `bash infrastructure/sonarqube/start-local.sh` when the disk has at least 10% free. Open <http://127.0.0.1:9000/>, complete the initial admin setup, and create an analysis token in **My Account → Security**. Save it as `SONAR_TOKEN=...` in `infrastructure/docker/.env`, then rerun `bash infrastructure/jenkins/start-local.sh` so Jenkins stores it as a Secret text credential. From then on, GitHub-triggered builds automatically analyze all six Java projects and the frontend and wait for their SonarQube quality gates. Without a configured token, the SonarQube stage is skipped. SonarQube uses its own PostgreSQL database on the local Docker network; no cloud account is needed.
 
-## Demo data
+## Monitoring and demo data
 
-The repeatable `scripts/seed_demo.py` script creates fictional sellers, shops, categories, and products through the HTTP API. Set `DEMO_SELLER_PASSWORD` in your environment, forward `svc/frontend` to local port `18080`, then run `python scripts/seed_demo.py` from the repository root. The password is stored only in the ignored `infrastructure/docker/.env` file on this machine. If user ID 1 already belongs to someone else, the script leaves that account untouched and skips demo cart and order data.
-
-## Démonstration
-
-1. Dans Jenkins, ouvrir le build du job `marketplace-ci` et relever son numéro, le commit Git et le résultat des stages Docker Build, Load images into Kind et Deploy Kubernetes.
-2. Dans PowerShell, comparer le numéro du build aux tags des sept Deployments.
-
-   ```powershell
-   kubectl --context kind-devops-marketplace -n marketplace get deployments -o 'custom-columns=APP:.metadata.name,IMAGE:.spec.template.spec.containers[0].image,READY:.status.readyReplicas'
-   kubectl --context kind-devops-marketplace -n marketplace exec deploy/frontend -- wget -qO- http://127.0.0.1/api/catalog/products
-   ```
-
-3. Ouvrir l’application depuis Windows avec `kubectl --context kind-devops-marketplace -n marketplace port-forward svc/frontend 18080:80`, puis visiter `http://localhost:18080/`. Présenter l’accueil et le catalogue. Pour démontrer le déclenchement automatique, rapprocher un changement visible poussé sur `main` du build détecté par Poll SCM et du résultat affiché.
-
-## Local monitoring
-
-Run `bash infrastructure/monitoring/start-local.sh` after creating the Kind cluster. The script creates the `marketplace-monitoring` namespace, stores a generated Grafana admin password in the ignored `infrastructure/docker/.env`, creates the Kubernetes Secret, and deploys Prometheus, Blackbox Exporter, and Grafana. It waits for all three deployments. Monitoring data is temporary and disappears when the pods are replaced.
-
-In two terminals, run:
+`bash infrastructure/monitoring/start-local.sh` is also available independently of Ansible. It installs Prometheus, Blackbox Exporter, and Grafana into `marketplace-monitoring`. Run these commands in separate terminals:
 
 ```sh
-kubectl -n marketplace-monitoring port-forward svc/grafana 13000:3000
-kubectl -n marketplace-monitoring port-forward svc/prometheus 19090:9090
+kubectl --context kind-devops-marketplace -n marketplace-monitoring port-forward svc/grafana 13000:3000
+kubectl --context kind-devops-marketplace -n marketplace-monitoring port-forward svc/prometheus 19090:9090
+kubectl --context kind-devops-marketplace -n marketplace port-forward svc/frontend 18080:80
 ```
 
-Open Grafana at `http://localhost:13000/` as `admin`, using `GRAFANA_ADMIN_PASSWORD` from the local `.env` file. The provisioned dashboards show marketplace HTTP availability, PostgreSQL connectivity, response time, and Kind cluster metrics. In Prometheus at `http://localhost:19090/`, the query `probe_success{job=~"marketplace-.*"}` should return `1` for each healthy target.
+Open <http://127.0.0.1:13000/> as `admin` with `GRAFANA_ADMIN_PASSWORD` from `.env`. Prometheus is at <http://127.0.0.1:19090/>; the query `probe_success{job=~"marketplace-.*"}` should show healthy targets as `1`. The marketplace is at <http://127.0.0.1:18080/>.
+
+To seed fictional demo sellers, shops, categories, and products, export `DEMO_SELLER_PASSWORD` from your local `.env` and run `python scripts/seed_demo.py`. The script is repeatable and avoids overwriting an existing user ID 1.
+
+## Final demonstration
+
+Push a visible code change to GitHub `main`. Show that Jenkins detects the revision, passes tests and scans, builds seven images, and deploys the same `ci-<build number>` tag to Kind. Check the deployed images with:
+
+```sh
+kubectl --context kind-devops-marketplace -n marketplace get deployments -o 'custom-columns=APP:.metadata.name,IMAGE:.spec.template.spec.containers[0].image,READY:.status.readyReplicas'
+```
+
+Show the updated marketplace, the Jenkins build artifacts, and the Grafana dashboards. This proves the local CI/CD and observability workflow; migration to AWS EKS/ECR remains future work.

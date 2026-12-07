@@ -1,0 +1,33 @@
+---
+- name: Configure the local DevOps-M cluster
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    repo_root: "{{ playbook_dir }}/../.."
+    kube_context: kind-devops-marketplace
+  tasks:
+    - name: Check that the expected Kind cluster exists
+      ansible.builtin.command: kind get clusters
+      register: kind_clusters
+      changed_when: false
+      failed_when: kube_context | regex_replace('^kind-', '') not in kind_clusters.stdout_lines
+
+    - name: Create the marketplace namespace
+      ansible.builtin.command:
+        argv: [kubectl, --context, "{{ kube_context }}", create, namespace, marketplace]
+      register: namespace_result
+      changed_when: namespace_result.rc == 0
+      failed_when: namespace_result.rc != 0 and 'AlreadyExists' not in namespace_result.stderr
+
+    - name: Configure database secret and application manifests
+      ansible.builtin.command:
+        argv: [bash, "{{ repo_root }}/infrastructure/ansible/apply-app.sh"]
+      register: app_result
+      changed_when: "'created' in app_result.stdout or 'configured' in app_result.stdout"
+
+    - name: Configure Prometheus and Grafana
+      ansible.builtin.command:
+        argv: [bash, "{{ repo_root }}/infrastructure/monitoring/start-local.sh"]
+      register: monitoring_result
+      changed_when: "'created' in monitoring_result.stdout or 'configured' in monitoring_result.stdout"

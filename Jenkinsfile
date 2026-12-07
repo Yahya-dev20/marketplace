@@ -443,9 +443,24 @@ pipeline {
             }
         }
 
+        stage('SonarQube analysis') {
+            when { expression { env.SONARQUBE_ENABLED == 'true' } }
+            steps {
+                withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
+                    sh 'bash infrastructure/sonarqube/scan.sh'
+                }
+            }
+        }
+
         stage('15 - Docker Build') {
             steps {
                 dir('.') { sh 'bash infrastructure/jenkins/deploy.sh build' }
+            }
+        }
+
+        stage('Trivy image scan') {
+            steps {
+                sh 'bash infrastructure/jenkins/scan-images.sh'
             }
         }
 
@@ -478,7 +493,7 @@ pipeline {
             )
 
             archiveArtifacts(
-                artifacts: 'backend/**/target/site/checkstyle.html,backend/**/target/dependency-check-report.html,backend/**/target/*.jar',
+                artifacts: 'backend/**/target/site/checkstyle.html,backend/**/target/dependency-check-report.html,backend/**/target/*.jar,reports/trivy/*.json',
                 allowEmptyArchive: true
             )
         }

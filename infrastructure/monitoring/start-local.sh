@@ -17,14 +17,15 @@ if [ -z "${GRAFANA_ADMIN_PASSWORD:-}" ]; then
     chmod 600 "$env_file"
 fi
 
-kubectl create namespace marketplace-monitoring --dry-run=client -o yaml | kubectl apply -f -
+context=kind-devops-marketplace
+kubectl --context "$context" apply -f "$root/infrastructure/monitoring/namespace.yaml"
 printf '%s' "$GRAFANA_ADMIN_PASSWORD" |
-    kubectl -n marketplace-monitoring create secret generic grafana-admin \
+    kubectl --context "$context" -n marketplace-monitoring create secret generic grafana-admin \
         --from-file=password=/dev/stdin --dry-run=client -o yaml |
-    kubectl apply -f -
-kubectl apply -f "$root/infrastructure/monitoring/monitoring.yaml"
+    kubectl --context "$context" apply -f -
+kubectl --context "$context" apply -f "$root/infrastructure/monitoring/monitoring.yaml"
 
 for deployment in blackbox prometheus grafana; do
-    kubectl -n marketplace-monitoring rollout status "deployment/$deployment" --timeout=180s
+    kubectl --context "$context" -n marketplace-monitoring rollout status "deployment/$deployment" --timeout=180s
 done
 echo 'Monitoring ready. Use the README port-forward commands to open Grafana and Prometheus.'

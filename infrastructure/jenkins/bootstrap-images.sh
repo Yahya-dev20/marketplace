@@ -11,7 +11,7 @@ for service in $services; do
     test "$#" -eq 1
     test -f "$1"
     cp "$1" "$context/app.jar"
-    docker build --pull=false \
+    docker build --pull=true \
         -f infrastructure/jenkins/bootstrap-java.Dockerfile \
         -t "marketplace/$service:$tag" "$context"
     rm "$context/app.jar"
@@ -20,6 +20,6 @@ done
 test -f frontend/dist/index.html
 cp -R frontend/dist "$context/dist"
 cp frontend/nginx.conf "$context/nginx.conf"
-docker build --pull=false \
+docker build --pull=true \
     -f infrastructure/jenkins/bootstrap-frontend.Dockerfile \
     -t "marketplace/frontend:$tag" "$context"

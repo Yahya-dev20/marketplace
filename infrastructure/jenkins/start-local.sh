@@ -18,6 +18,13 @@ if [ -z "${JENKINS_ADMIN_PASSWORD:-}" ]; then
     chmod 600 "$env_file"
 fi
 export POSTGRES_PASSWORD JENKINS_ADMIN_PASSWORD
+if [ -n "${SONAR_TOKEN:-}" ]; then
+    export SONAR_TOKEN
+    SONARQUBE_ENABLED=true
+else
+    SONARQUBE_ENABLED=false
+fi
+export SONARQUBE_ENABLED
 
 kind get clusters | grep -qx 'devops-marketplace'
 docker network inspect docker_default >/dev/null
@@ -41,6 +48,7 @@ docker run -d --name jenkins --restart unless-stopped \
     -v marketplace_jenkins_home:/var/jenkins_home \
     -v /var/run/docker.sock:/var/run/docker.sock \
     -e POSTGRES_PASSWORD -e JENKINS_ADMIN_PASSWORD \
+    -e SONAR_TOKEN -e SONARQUBE_ENABLED \
     -e JAVA_OPTS=-Djenkins.install.runSetupWizard=false \
     -e KUBECONFIG=/var/jenkins_home/kubeconfig-kind \
     marketplace/jenkins:local >/dev/null

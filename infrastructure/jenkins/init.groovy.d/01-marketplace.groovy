@@ -16,6 +16,7 @@ import hudson.util.Secret
 def jenkins = Jenkins.get()
 def adminPassword = System.getenv('JENKINS_ADMIN_PASSWORD')
 def dbPassword = System.getenv('POSTGRES_PASSWORD')
+def sonarToken = System.getenv('SONAR_TOKEN')
 if (!adminPassword || !dbPassword) {
     throw new IllegalStateException('JENKINS_ADMIN_PASSWORD and POSTGRES_PASSWORD are required')
 }
@@ -35,6 +36,11 @@ def credentialId = 'marketplace-db-password'
 if (!store.getCredentials(Domain.global()).any { it.id == credentialId }) {
     store.addCredentials(Domain.global(), new StringCredentialsImpl(
         CredentialsScope.GLOBAL, credentialId, 'Local CI PostgreSQL password', Secret.fromString(dbPassword)
+    ))
+}
+if (sonarToken && !store.getCredentials(Domain.global()).any { it.id == 'sonarqube-token' }) {
+    store.addCredentials(Domain.global(), new StringCredentialsImpl(
+        CredentialsScope.GLOBAL, 'sonarqube-token', 'Local SonarQube analysis token', Secret.fromString(sonarToken)
     ))
 }
 
