@@ -12,7 +12,7 @@ Technologies :
 
 ## Pipeline Jenkins
 
-Le job `marketplace-ci` suit `main` et charge `Marketplace/Jenkinsfile` depuis la racine Git. Il utilise la base Docker `marketplace-postgres` sur le réseau `marketplace-ci` pour la CI. PostgreSQL dans Kind sert à l’application déployée.
+Le job `marketplace-ci` suit `main` et charge `Jenkinsfile` depuis la racine Git. Il utilise la base Docker `marketplace-postgres` sur le réseau `marketplace-ci` pour la CI. PostgreSQL dans Kind sert à l’application déployée.
 
 Initialiser la base de CI avec `user_db`, `catalog_db`, `cart_db`, `order_db` et `notification_db`. Jenkins utilise la credential `marketplace-db-password` de type **Secret text**.
 

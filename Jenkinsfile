@@ -37,7 +37,7 @@ pipeline {
                 sh 'ls -la'
 
                 // Verifier le vrai dossier
-                sh 'ls -la Marketplace/backend'
+                sh 'ls -la backend'
 
                 echo 'Checkout GitHub OK'
             }
@@ -50,7 +50,7 @@ pipeline {
         stage('2 - Verification structure') {
             steps {
 
-                dir('Marketplace') {
+                dir('.') {
 
                     sh '''
                         set -e
@@ -94,7 +94,7 @@ pipeline {
         stage('4 - Compilation Java') {
             steps {
 
-                dir('Marketplace') {
+                dir('.') {
 
                     sh '''
                         set -e
@@ -130,7 +130,7 @@ pipeline {
         stage('5 - Analyse qualite Checkstyle') {
             steps {
 
-                dir('Marketplace') {
+                dir('.') {
 
                     sh '''
                         set -e
@@ -166,7 +166,7 @@ pipeline {
         stage('6 - Verification dependances') {
             steps {
 
-                dir('Marketplace') {
+                dir('.') {
 
                     sh '''
                         set -e
@@ -208,7 +208,7 @@ pipeline {
 
             steps {
 
-                dir('Marketplace') {
+                dir('.') {
 
                     withCredentials([
                         string(
@@ -256,7 +256,7 @@ pipeline {
         stage('8 - Tests unitaires') {
             steps {
 
-                dir('Marketplace') {
+                dir('.') {
 
                     withCredentials([
                         string(
@@ -316,7 +316,7 @@ pipeline {
         stage('9 - Tests integration PostgreSQL') {
             steps {
 
-                dir('Marketplace/backend/user-service') {
+                dir('backend/user-service') {
 
                     withCredentials([
                         string(
@@ -345,7 +345,7 @@ pipeline {
         stage('10 - Packaging JAR') {
             steps {
 
-                dir('Marketplace') {
+                dir('.') {
 
                     sh '''
                         set -e
@@ -380,7 +380,7 @@ pipeline {
 
         stage('11 - Installation Frontend') {
             steps {
-                dir('Marketplace/frontend') {
+                dir('frontend') {
 
                     nodejs(nodeJSInstallationName: 'nodejs-24') {
                         sh '''
@@ -399,7 +399,7 @@ pipeline {
 
         stage('12 - Analyse qualite Frontend') {
             steps {
-                dir('Marketplace/frontend') {
+                dir('frontend') {
 
                     nodejs(nodeJSInstallationName: 'nodejs-24') {
                         sh 'npm run lint'
@@ -414,7 +414,7 @@ pipeline {
 
         stage('13 - Tests Frontend') {
             steps {
-                dir('Marketplace/frontend') {
+                dir('frontend') {
 
                     nodejs(nodeJSInstallationName: 'nodejs-24') {
                         sh 'npm run test'
@@ -429,7 +429,7 @@ pipeline {
 
         stage('14 - Build Frontend') {
             steps {
-                dir('Marketplace/frontend') {
+                dir('frontend') {
 
                     nodejs(nodeJSInstallationName: 'nodejs-24') {
                         sh 'npm run build'
@@ -440,7 +440,7 @@ pipeline {
 
         stage('Securite dependances Frontend') {
             steps {
-                dir('Marketplace/frontend') {
+                dir('frontend') {
 
                     nodejs(nodeJSInstallationName: 'nodejs-24') {
                         sh 'npm audit --audit-level=high'
@@ -451,19 +451,19 @@ pipeline {
 
         stage('15 - Docker Build') {
             steps {
-                dir('Marketplace') { sh 'bash infrastructure/jenkins/deploy.sh build' }
+                dir('.') { sh 'bash infrastructure/jenkins/deploy.sh build' }
             }
         }
 
         stage('16 - Load images into Kind') {
             steps {
-                dir('Marketplace') { sh 'bash infrastructure/jenkins/deploy.sh load' }
+                dir('.') { sh 'bash infrastructure/jenkins/deploy.sh load' }
             }
         }
 
         stage('17 - Deploy Kubernetes') {
             steps {
-                dir('Marketplace') { sh 'bash infrastructure/jenkins/deploy.sh deploy' }
+                dir('.') { sh 'bash infrastructure/jenkins/deploy.sh deploy' }
             }
         }
 
@@ -478,13 +478,13 @@ pipeline {
         always {
 
             junit(
-                testResults: 'Marketplace/backend/**/target/surefire-reports/TEST-*.xml,Marketplace/backend/**/target/failsafe-reports/TEST-*.xml',
+                testResults: 'backend/**/target/surefire-reports/TEST-*.xml,backend/**/target/failsafe-reports/TEST-*.xml',
                 allowEmptyResults: true,
                 skipPublishingChecks: true
             )
 
             archiveArtifacts(
-                artifacts: 'Marketplace/backend/**/target/site/checkstyle.html,Marketplace/backend/**/target/dependency-check-report.html,Marketplace/backend/**/target/*.jar',
+                artifacts: 'backend/**/target/site/checkstyle.html,backend/**/target/dependency-check-report.html,backend/**/target/*.jar',
                 allowEmptyArchive: true
             )
         }
