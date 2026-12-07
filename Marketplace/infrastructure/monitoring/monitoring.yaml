@@ -4,6 +4,42 @@ metadata:
   name: marketplace-monitoring
 ---
 apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus
+  namespace: marketplace-monitoring
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: prometheus-cluster-monitoring
+rules:
+  - apiGroups: [""]
+    resources:
+      - nodes
+      - nodes/metrics
+      - nodes/proxy
+      - services
+      - endpoints
+      - pods
+    verbs: ["get", "list", "watch"]
+  - nonResourceURLs: ["/metrics", "/metrics/cadvisor"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: prometheus-cluster-monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: prometheus-cluster-monitoring
+subjects:
+  - kind: ServiceAccount
+    name: prometheus
+    namespace: marketplace-monitoring
+---
+apiVersion: v1
 kind: ConfigMap
 metadata:
   name: prometheus
@@ -44,6 +80,49 @@ data:
           - {source_labels: [__address__], target_label: __param_target}
           - {source_labels: [__param_target], target_label: instance}
           - {target_label: __address__, replacement: 'blackbox:9115'}
+      - job_name: kubernetes-apiservers
+        kubernetes_sd_configs:
+          - role: endpoints
+        scheme: https
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_namespace, __meta_kubernetes_service_name, __meta_kubernetes_endpoint_port_name]
+            action: keep
+            regex: default;kubernetes;https
+      - job_name: kubernetes-nodes
+        scheme: https
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        kubernetes_sd_configs:
+          - role: node
+        relabel_configs:
+          - action: labelmap
+            regex: __meta_kubernetes_node_label_(.+)
+          - target_label: __address__
+            replacement: kubernetes.default.svc:443
+          - source_labels: [__meta_kubernetes_node_name]
+            regex: (.+)
+            target_label: __metrics_path__
+            replacement: /api/v1/nodes/${1}/proxy/metrics
+      - job_name: kubernetes-cadvisor
+        scheme: https
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        kubernetes_sd_configs:
+          - role: node
+        relabel_configs:
+          - action: labelmap
+            regex: __meta_kubernetes_node_label_(.+)
+          - target_label: __address__
+            replacement: kubernetes.default.svc:443
+          - source_labels: [__meta_kubernetes_node_name]
+            regex: (.+)
+            target_label: __metrics_path__
+            replacement: /api/v1/nodes/${1}/proxy/metrics/cadvisor
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -94,6 +173,145 @@ data:
         }
       ]
     }
+  cluster-dashboard.json: |
+    {
+      "uid": "kubernetes-cluster-usage",
+      "title": "Kubernetes Cluster — Ressources et Usage (Kind)",
+      "schemaVersion": 39,
+      "refresh": "15s",
+      "time": {"from": "now-30m", "to": "now"},
+      "panels": [
+        {
+          "id": 1,
+          "title": "CPU Cluster (%)",
+          "type": "gauge",
+          "gridPos": {"h": 5, "w": 4, "x": 0, "y": 0},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 70}, {"color": "red", "value": 90}]}}, "overrides": []},
+          "targets": [{"refId": "A", "expr": "100 * sum(rate(container_cpu_usage_seconds_total{id=\"/\"}[2m])) / sum(machine_cpu_cores)", "instant": true}]
+        },
+        {
+          "id": 2,
+          "title": "RAM Cluster (%)",
+          "type": "gauge",
+          "gridPos": {"h": 5, "w": 4, "x": 4, "y": 0},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 75}, {"color": "red", "value": 90}]}}, "overrides": []},
+          "targets": [{"refId": "A", "expr": "100 * sum(container_memory_working_set_bytes{id=\"/\"}) / sum(machine_memory_bytes)", "instant": true}]
+        },
+        {
+          "id": 3,
+          "title": "RAM Utilisée",
+          "type": "stat",
+          "gridPos": {"h": 5, "w": 4, "x": 8, "y": 0},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+          "targets": [{"refId": "A", "expr": "sum(container_memory_working_set_bytes{id=\"/\"})", "instant": true}]
+        },
+        {
+          "id": 4,
+          "title": "Cœurs CPU (Nœud)",
+          "type": "stat",
+          "gridPos": {"h": 5, "w": 4, "x": 12, "y": 0},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "targets": [{"refId": "A", "expr": "sum(machine_cpu_cores)", "instant": true}]
+        },
+        {
+          "id": 5,
+          "title": "Pods Actifs (Kubelet)",
+          "type": "stat",
+          "gridPos": {"h": 5, "w": 4, "x": 16, "y": 0},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "targets": [{"refId": "A", "expr": "sum(kubelet_running_pods)", "instant": true}]
+        },
+        {
+          "id": 6,
+          "title": "Sondes Marketplace UP",
+          "type": "stat",
+          "gridPos": {"h": 5, "w": 4, "x": 20, "y": 0},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "targets": [{"refId": "A", "expr": "sum(probe_success{job=~\"marketplace-.*\"})", "instant": true}]
+        },
+        {
+          "id": 7,
+          "title": "Usage CPU & RAM Cluster (%)",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 5},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "fieldConfig": {"defaults": {"unit": "percent", "min": 0}, "overrides": []},
+          "targets": [
+            {"refId": "A", "expr": "100 * sum(rate(container_cpu_usage_seconds_total{id=\"/\"}[2m])) / sum(machine_cpu_cores)", "legendFormat": "CPU %"},
+            {"refId": "B", "expr": "100 * sum(container_memory_working_set_bytes{id=\"/\"}) / sum(machine_memory_bytes)", "legendFormat": "RAM %"}
+          ]
+        },
+        {
+          "id": 8,
+          "title": "Requêtes API Server Kubernetes (req/s)",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 5},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+          "targets": [{"refId": "A", "expr": "sum by (verb) (rate(apiserver_request_total[2m]))", "legendFormat": "{{verb}}"}]
+        },
+        {
+          "id": 9,
+          "title": "CPU par Pod — Namespace marketplace (cores)",
+          "type": "timeseries",
+          "gridPos": {"h": 9, "w": 12, "x": 0, "y": 13},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+          "targets": [{"refId": "A", "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"marketplace\", container!=\"\"}[2m]))", "legendFormat": "{{pod}}"}]
+        },
+        {
+          "id": 10,
+          "title": "RAM (Working Set) par Pod — Namespace marketplace",
+          "type": "timeseries",
+          "gridPos": {"h": 9, "w": 12, "x": 12, "y": 13},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+          "targets": [{"refId": "A", "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"marketplace\", container!=\"\"})", "legendFormat": "{{pod}}"}]
+        },
+        {
+          "id": 11,
+          "title": "CPU par Namespace (cores)",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 22},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []},
+          "targets": [{"refId": "A", "expr": "sum by (namespace) (rate(container_cpu_usage_seconds_total{namespace!=\"\", container!=\"\"}[2m]))", "legendFormat": "{{namespace}}"}]
+        },
+        {
+          "id": 12,
+          "title": "RAM par Namespace",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 22},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+          "targets": [{"refId": "A", "expr": "sum by (namespace) (container_memory_working_set_bytes{namespace!=\"\", container!=\"\"})", "legendFormat": "{{namespace}}"}]
+        },
+        {
+          "id": 13,
+          "title": "Réseau par Pod — Namespace marketplace (RX / TX)",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 30},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "fieldConfig": {"defaults": {"unit": "Bps"}, "overrides": []},
+          "targets": [
+            {"refId": "A", "expr": "sum by (pod) (rate(container_network_receive_bytes_total{namespace=\"marketplace\"}[2m]))", "legendFormat": "RX {{pod}}"},
+            {"refId": "B", "expr": "sum by (pod) (rate(container_network_transmit_bytes_total{namespace=\"marketplace\"}[2m]))", "legendFormat": "TX {{pod}}"}
+          ]
+        },
+        {
+          "id": 14,
+          "title": "Disque utilisé sur le nœud (overlay)",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 30},
+          "datasource": {"type": "prometheus", "uid": "marketplace-prometheus"},
+          "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+          "targets": [{"refId": "A", "expr": "max by (device) (container_fs_usage_bytes{id=\"/\", device=\"overlay\"})", "legendFormat": "{{device}}"}]
+        }
+      ]
+    }
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -137,7 +355,7 @@ spec:
     metadata:
       labels: {app: prometheus}
     spec:
-      automountServiceAccountToken: false
+      serviceAccountName: prometheus
       securityContext: {fsGroup: 65534}
       containers:
         - name: prometheus
@@ -202,6 +420,7 @@ spec:
           volumeMounts:
             - {name: data, mountPath: /var/lib/grafana}
             - {name: config, mountPath: /var/lib/grafana/dashboards/dashboard.json, subPath: dashboard.json, readOnly: true}
+            - {name: config, mountPath: /var/lib/grafana/dashboards/cluster-dashboard.json, subPath: cluster-dashboard.json, readOnly: true}
             - {name: config, mountPath: /etc/grafana/provisioning/datasources/marketplace.yaml, subPath: datasource.yaml, readOnly: true}
             - {name: config, mountPath: /etc/grafana/provisioning/dashboards/marketplace.yaml, subPath: provider.yaml, readOnly: true}
       volumes:
