@@ -38,13 +38,15 @@ The repeatable `scripts/seed_demo.py` script creates fictional sellers, shops, c
 
 3. Ouvrir l’application depuis Windows avec `kubectl --context kind-devops-marketplace -n marketplace port-forward svc/frontend 18080:80`, puis visiter `http://localhost:18080/`. Présenter l’accueil et le catalogue. Pour démontrer le déclenchement automatique, rapprocher un changement visible poussé sur `main` du build détecté par Poll SCM et du résultat affiché.
 
-## Supervision locale
+## Local monitoring
 
-Le manifeste `infrastructure/monitoring/monitoring.yaml` installe Prometheus, Blackbox Exporter et Grafana dans `marketplace-monitoring`. Créer dans ce namespace le Secret `grafana-admin` avec une clé `password`, puis appliquer le manifeste. Le tableau de bord provisionné mesure la disponibilité HTTP de l’application et des API, la connexion TCP à PostgreSQL et la latence des sondes. Les données de monitoring sont éphémères.
+Run `bash infrastructure/monitoring/start-local.sh` after creating the Kind cluster. The script creates the `marketplace-monitoring` namespace, stores a generated Grafana admin password in the ignored `infrastructure/docker/.env`, creates the Kubernetes Secret, and deploys Prometheus, Blackbox Exporter, and Grafana. It waits for all three deployments. Monitoring data is temporary and disappears when the pods are replaced.
 
-```powershell
-kubectl --context kind-devops-marketplace -n marketplace-monitoring port-forward svc/grafana 13000:3000
-kubectl --context kind-devops-marketplace -n marketplace-monitoring port-forward svc/prometheus 19090:9090
+In two terminals, run:
+
+```sh
+kubectl -n marketplace-monitoring port-forward svc/grafana 13000:3000
+kubectl -n marketplace-monitoring port-forward svc/prometheus 19090:9090
 ```
 
-Exécuter les commandes dans deux terminaux. Grafana est accessible sur `http://localhost:13000/` avec l’utilisateur `admin`. Le tableau de bord **Marketplace — disponibilité et temps de réponse** utilise la source Prometheus déjà déclarée. Dans Prometheus, `probe_success{job=~"marketplace-.*"}` retourne `1` pour une sonde réussie.
+Open Grafana at `http://localhost:13000/` as `admin`, using `GRAFANA_ADMIN_PASSWORD` from the local `.env` file. The provisioned dashboards show marketplace HTTP availability, PostgreSQL connectivity, response time, and Kind cluster metrics. In Prometheus at `http://localhost:19090/`, the query `probe_success{job=~"marketplace-.*"}` should return `1` for each healthy target.
