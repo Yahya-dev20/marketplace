@@ -10,3 +10,6 @@ CREATE DATABASE cart_db;
 
 -- Base de donnees pour les commandes
 CREATE DATABASE order_db;
+
+-- Base de donnees pour les notifications
+CREATE DATABASE notification_db;
