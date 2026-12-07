@@ -13,3 +13,5 @@ dist/
 *.tfvars
 !*.tfvars.example
 *.log
+__pycache__/
+*.pyc
