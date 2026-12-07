@@ -24,5 +24,5 @@ for service in "${services[@]}"; do
         -v marketplace_trivy_cache:/root/.cache/ \
         aquasec/trivy:0.77.0 image \
         --image-src docker --scanners vuln --ignore-unfixed \
-        --timeout 15m --severity CRITICAL --exit-code 1 "$image"
+        --timeout 15m --severity HIGH,CRITICAL --exit-code 1 "$image"
 done
