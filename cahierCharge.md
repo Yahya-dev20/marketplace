@@ -1,3 +1,22 @@
+Les commandes Docker Compose essentielles
+Commande	Utilité
+docker compose up -d	                      Démarrer tous les services
+docker compose ps	                         Voir les conteneurs
+docker compose logs -f	                    Voir les logs
+docker compose restart cart-service	        Redémarrer Cart Service
+docker compose stop	                        Arrêter les services sans les supprimer
+docker compose down	                        Supprimer les conteneurs et le réseau Compose
+docker compose up -d --force-recreate	    Recréer les conteneurs avec la configuration mise à jour
+
+
+
+
+
+
+
+
+
+
 
 # ==========================================
 # MARKETPLACE - START ALL APPLICATIONS

@@ -1,28 +1,153 @@
 
 services:
+
+  # ==================================
+  # POSTGRESQL
+  # ==================================
   postgres:
     image: postgres:17
     container_name: marketplace-postgres
-
-    restart: unless-stopped
-
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: postgres
-
-    ports:
-      - "127.0.0.1:5432:5432"
-
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
-
+    ports:
+      - "127.0.0.1:5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
+    restart: unless-stopped
+
+  # ==================================
+  # USER SERVICE
+  # ==================================
+  user-service:
+    image: marketplace/user-service:1.0
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/user_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ==================================
+  # CATALOG SERVICE
+  # ==================================
+  catalog-service:
+    image: marketplace/catalog-service:1.0
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/catalog_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      USER_SERVICE_URL: http://user-service:8081
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ==================================
+  # CART SERVICE
+  # ==================================
+  cart-service:
+    image: marketplace/cart-service:1.0
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/cart_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      CATALOG_SERVICE_URL: http://catalog-service:8082
+    depends_on:
+      postgres:
+        condition: service_healthy
+      catalog-service:
+        condition: service_started
+    restart: unless-stopped
+
+  # ==================================
+  # NOTIFICATION SERVICE
+  # ==================================
+  notification-service:
+    image: marketplace/notification-service:1.0
+    environment:
+      NOTIFICATION_DB_URL: jdbc:postgresql://postgres:5432/notification_db
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ==================================
+  # ORDER SERVICE
+  # ==================================
+  order-service:
+    image: marketplace/order-service:1.0
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/order_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      USER_SERVICE_URL: http://user-service:8081
+      CATALOG_SERVICE_URL: http://catalog-service:8082
+      CART_SERVICE_URL: http://cart-service:8083
+      NOTIFICATION_SERVICE_URL: http://notification-service:8085
+    depends_on:
+      postgres:
+        condition: service_healthy
+      cart-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+    restart: unless-stopped
+
+  # ==================================
+  # API GATEWAY
+  # ==================================
+  api-gateway:
+    image: marketplace/api-gateway:1.0
+    environment:
+      SPRING_APPLICATION_JSON: |
+        {"spring.cloud.gateway.server.webmvc.routes": [
+          {"id": "user-service", "uri": "http://user-service:8081", "predicates": ["Path=/api/users,/api/users/**"]},
+          {"id": "catalog-service", "uri": "http://catalog-service:8082", "predicates": ["Path=/api/catalog,/api/catalog/**"]},
+          {"id": "cart-service", "uri": "http://cart-service:8083", "predicates": ["Path=/api/carts,/api/carts/**"]},
+          {"id": "order-service", "uri": "http://order-service:8084", "predicates": ["Path=/api/orders,/api/orders/**"]},
+          {"id": "notification-service", "uri": "http://notification-service:8085", "predicates": ["Path=/api/notifications,/api/notifications/**"]}
+        ]}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      user-service:
+        condition: service_started
+      catalog-service:
+        condition: service_started
+      cart-service:
+        condition: service_started
+      order-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+    restart: unless-stopped
+
+  # ==================================
+  # FRONTEND REACT + NGINX
+  # ==================================
+  frontend:
+    image: marketplace/frontend:1.0
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      api-gateway:
+        condition: service_started
+    restart: unless-stopped
 
 volumes:
   postgres_data:
