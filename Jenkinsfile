@@ -381,6 +381,15 @@ pipeline {
         stage('11 - Installation Frontend') {
             steps {
                 dir('frontend') {
+                    script {
+                        if (sh(script: 'command -v node >/dev/null && command -v npm >/dev/null', returnStatus: true) != 0) {
+                            def nodeBin = "${env.JENKINS_HOME}/tools/jenkins.plugins.nodejs.tools.NodeJSInstallation/nodejs-24/bin"
+                            if (!fileExists("${nodeBin}/node") || !fileExists("${nodeBin}/npm")) {
+                                error('Node.js est absent. Utiliser l’image Jenkins CD du dépôt ou installer nodejs-24 dans Jenkins.')
+                            }
+                            env.PATH = "${nodeBin}:${env.PATH}"
+                        }
+                    }
                     sh '''
                         node --version
                         npm --version
