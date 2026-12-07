@@ -381,14 +381,11 @@ pipeline {
         stage('11 - Installation Frontend') {
             steps {
                 dir('frontend') {
-
-                    nodejs(nodeJSInstallationName: 'nodejs-24') {
-                        sh '''
-                            node --version
-                            npm --version
-                            npm ci
-                        '''
-                    }
+                    sh '''
+                        node --version
+                        npm --version
+                        npm ci
+                    '''
                 }
             }
         }
@@ -400,10 +397,7 @@ pipeline {
         stage('12 - Analyse qualite Frontend') {
             steps {
                 dir('frontend') {
-
-                    nodejs(nodeJSInstallationName: 'nodejs-24') {
-                        sh 'npm run lint'
-                    }
+                    sh 'npm run lint'
                 }
             }
         }
@@ -415,10 +409,7 @@ pipeline {
         stage('13 - Tests Frontend') {
             steps {
                 dir('frontend') {
-
-                    nodejs(nodeJSInstallationName: 'nodejs-24') {
-                        sh 'npm run test'
-                    }
+                    sh 'npm run test'
                 }
             }
         }
@@ -430,10 +421,7 @@ pipeline {
         stage('14 - Build Frontend') {
             steps {
                 dir('frontend') {
-
-                    nodejs(nodeJSInstallationName: 'nodejs-24') {
-                        sh 'npm run build'
-                    }
+                    sh 'npm run build'
                 }
             }
         }
@@ -441,10 +429,7 @@ pipeline {
         stage('Securite dependances Frontend') {
             steps {
                 dir('frontend') {
-
-                    nodejs(nodeJSInstallationName: 'nodejs-24') {
-                        sh 'npm audit --audit-level=high'
-                    }
+                    sh 'npm audit --audit-level=high'
                 }
             }
         }
