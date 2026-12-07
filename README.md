@@ -7,12 +7,12 @@ Technologies :
 - React / TypeScript
 - PostgreSQL
 - Docker / Kubernetes
-- Jenkins / Terraform / Ansible
+- Jenkins (Terraform and Ansible are planned, with no configuration committed yet)
 - Prometheus / Grafana
 
 ## Pipeline Jenkins
 
-Le job `marketplace-ci` suit `main` et charge `Jenkinsfile` depuis la racine Git. Il utilise la base Docker `marketplace-postgres` sur le réseau `marketplace-ci` pour la CI. PostgreSQL dans Kind sert à l’application déployée.
+Le job `marketplace-ci` suit `main` et charge `Jenkinsfile` depuis la racine Git. Il utilise la base Docker `marketplace-postgres` sur le réseau `docker_default` pour la CI. PostgreSQL dans Kind sert à l’application déployée.
 
 Initialiser la base de CI avec `user_db`, `catalog_db`, `cart_db`, `order_db` et `notification_db`. Jenkins utilise la credential `marketplace-db-password` de type **Secret text**.
 
