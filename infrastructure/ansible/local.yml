@@ -20,6 +20,12 @@
       changed_when: namespace_result.rc == 0
       failed_when: namespace_result.rc != 0 and 'AlreadyExists' not in namespace_result.stderr
 
+    - name: Configure the localhost registry for the existing Kind nodes
+      ansible.builtin.command:
+        argv: [bash, "{{ repo_root }}/infrastructure/registry/start-local.sh"]
+      register: registry_result
+      changed_when: "'created' in registry_result.stdout or 'configured' in registry_result.stdout"
+
     - name: Load locally built application images into Kind
       ansible.builtin.command:
         argv: [bash, "{{ repo_root }}/infrastructure/ansible/load-base-images.sh"]
@@ -31,6 +37,12 @@
         argv: [bash, "{{ repo_root }}/infrastructure/ansible/apply-app.sh"]
       register: app_result
       changed_when: "'created' in app_result.stdout or 'configured' in app_result.stdout"
+
+    - name: Configure Metrics Server for the Kind cluster
+      ansible.builtin.command:
+        argv: [bash, "{{ repo_root }}/infrastructure/metrics/start-local.sh"]
+      register: metrics_result
+      changed_when: "'created' in metrics_result.stdout or 'configured' in metrics_result.stdout"
 
     - name: Configure Prometheus and Grafana
       ansible.builtin.command:

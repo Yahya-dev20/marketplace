@@ -5,6 +5,8 @@ services='user-service catalog-service cart-service order-service notification-s
 tag="ci-${BUILD_NUMBER:?BUILD_NUMBER requis}"
 namespace=marketplace
 kind_node=${KIND_NODE:-devops-marketplace-control-plane}
+registry=${LOCAL_REGISTRY:-localhost:5001}
+registry_http_host=${REGISTRY_HTTP_HOST:-kind-registry:5000}
 export KUBECONFIG=${KUBECONFIG:-/var/jenkins_home/kubeconfig-kind}
 
 case "${1:-}" in
@@ -35,14 +37,30 @@ case "${1:-}" in
                 -t "marketplace/$service:$tag" "$context"
         done
         ;;
-    load)
-        set --
-        for service in $services; do set -- "$@" "marketplace/$service:$tag"; done
-        docker save "$@" | docker exec -i "$kind_node" ctr --namespace k8s.io images import -
+    push)
+        for service in $services; do
+            image="$registry/marketplace/$service:$tag"
+            docker tag "marketplace/$service:$tag" "$image"
+            docker push "$image"
+        done
+        ;;
+    verify-registry)
+        test "$(curl --fail --silent "http://$registry_http_host/v2/" | tr -d '\n')" = '{}'
+        for service in $services; do
+            curl --fail --silent --head \
+                "http://$registry_http_host/v2/marketplace/$service/manifests/$tag" >/dev/null
+        done
+        check="registry-pull-check-${BUILD_NUMBER}"
+        kubectl -n "$namespace" run "$check" \
+            --image="$registry/marketplace/frontend:$tag" \
+            --image-pull-policy=Always --restart=Never \
+            --command -- sh -c 'true'
+        trap 'kubectl -n "$namespace" delete pod "$check" --ignore-not-found --wait=false >/dev/null' EXIT
+        kubectl -n "$namespace" wait "pod/$check" --for=jsonpath='{.status.phase}'=Succeeded --timeout=120s
         ;;
     deploy)
         for service in $services; do
-            kubectl -n "$namespace" set image "deployment/$service" "$service=marketplace/$service:$tag"
+            kubectl -n "$namespace" set image "deployment/$service" "$service=$registry/marketplace/$service:$tag"
         done
         for service in $services; do
             kubectl -n "$namespace" rollout status "deployment/$service" --timeout=180s
@@ -55,5 +73,5 @@ case "${1:-}" in
         done
         kubectl -n "$namespace" get deployments
         ;;
-    *) echo 'Usage: deploy.sh build|load|deploy' >&2; exit 2 ;;
+    *) echo 'Usage: deploy.sh build|push|verify-registry|deploy' >&2; exit 2 ;;
 esac

@@ -464,13 +464,19 @@ pipeline {
             }
         }
 
-        stage('16 - Load images into Kind') {
+        stage('16 - Push images to local registry') {
             steps {
-                dir('.') { sh 'bash infrastructure/jenkins/deploy.sh load' }
+                dir('.') { sh 'bash infrastructure/jenkins/deploy.sh push' }
             }
         }
 
-        stage('17 - Deploy Kubernetes') {
+        stage('17 - Verify registry pull in Kind') {
+            steps {
+                dir('.') { sh 'bash infrastructure/jenkins/deploy.sh verify-registry' }
+            }
+        }
+
+        stage('18 - Deploy Kubernetes') {
             steps {
                 dir('.') { sh 'bash infrastructure/jenkins/deploy.sh deploy' }
             }
