@@ -30,8 +30,17 @@ export SONARQUBE_ENABLED
 kind get clusters | grep -qx 'devops-marketplace'
 docker network inspect docker_default >/dev/null
 docker network inspect kind >/dev/null
-docker image build --pull=false -t marketplace/jenkins:local "$root/infrastructure/jenkins"
+if ! docker image inspect marketplace/jenkins:local >/dev/null 2>&1; then
+    docker image build --pull=false -t marketplace/jenkins:local "$root/infrastructure/jenkins"
+fi
 docker volume create marketplace_jenkins_home >/dev/null
+
+# Docker may inherit a host loopback resolver that containers cannot reach.
+# Pass the current non-loopback resolver explicitly while keeping Docker's
+# embedded DNS for names on docker_default and kind.
+dns_args=()
+dns_server=$(awk '$1 == "nameserver" && $2 !~ /^127\./ && $2 != "::1" { print $2; exit }' /etc/resolv.conf)
+if [ -n "$dns_server" ]; then dns_args=(--dns "$dns_server"); fi
 
 kind get kubeconfig --internal --name devops-marketplace |
     docker run --rm -i --user 0 \
@@ -44,6 +53,7 @@ if docker container inspect jenkins >/dev/null 2>&1; then
 fi
 docker run -d --name jenkins --restart unless-stopped \
     --network docker_default \
+    "${dns_args[@]}" \
     --group-add "$(stat -c %g /var/run/docker.sock)" \
     -p 127.0.0.1:8090:8080 \
     -v marketplace_jenkins_home:/var/jenkins_home \

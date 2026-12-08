@@ -76,6 +76,7 @@ Open the marketplace at <http://127.0.0.1:18080/>, Grafana at <http://127.0.0.1:
 ## Troubleshooting and safe cleanup
 
 - If Docker is stopped, run `sudo systemctl start docker`, then recheck Kind and Jenkins. A missing port-forward makes `127.0.0.1:18080` unreachable even when the pods are healthy.
+- If Jenkins SCM polling reports `Could not resolve host: github.com`, check `docker exec jenkins getent hosts github.com` and rerun `bash infrastructure/jenkins/start-local.sh`. The launcher passes the host's non-loopback DNS server into the Jenkins container and keeps the Jenkins volume.
 - If Kind cannot pull an external Metrics Server image, run `bash infrastructure/metrics/start-local.sh`; it pushes the pinned image to the local registry. For an application `ImagePullBackOff`, inspect pod events and `curl` the registry tags and manifest before changing deployments.
 - If HPA shows `<unknown>`, check `kubectl top nodes`, `kubectl top pods -n marketplace`, and `kubectl -n kube-system logs deploy/metrics-server`.
 - If a Jenkins build fails, read its Console Output for the exact stage. A missing `marketplace/*:1.0` base image can be rebuilt with `bootstrap-images.sh` after packaging, or restored from an existing Kind node without deleting its cluster.
