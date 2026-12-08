@@ -1,0 +1,864 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\geometry{top=2.4cm, bottom=2.4cm, left=2.3cm, right=2.3cm}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage{hyperref}
+
+\definecolor{PrimaryGreen}{HTML}{144535}
+\definecolor{AccentBlue}{HTML}{1E4E79}
+\definecolor{SlateGray}{HTML}{475569}
+\definecolor{LightBg}{HTML}{F8FAFC}
+\definecolor{CodeBg}{HTML}{0F172A}
+\definecolor{BorderGray}{HTML}{CBD5E1}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=PrimaryGreen,
+    urlcolor=AccentBlue,
+    citecolor=PrimaryGreen,
+    pdftitle={Microservices Deployment and CI/CD Configuration in a Cloud-Native Environment},
+    pdfauthor={Yahya Azalmat, Mohssine Elchlaihi}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{SlateGray}{Projet Cloud Computing \& DevOps — DevOps-M Marketplace}}
+\fancyhead[R]{\small\textcolor{SlateGray}{ENSAH (2026--2027)}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries\color{PrimaryGreen}}
+  {\chaptertitlename\ \thechapter}{12pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-10pt}{20pt}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{LightBg},
+  frame=single,
+  rulecolor=\color{BorderGray},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  tabsize=2
+}
+
+\newtcolorbox{terminalbox}[1]{
+  colback=CodeBg,
+  colframe=PrimaryGreen,
+  coltitle=white,
+  fonttitle=\bfseries\small,
+  title=#1,
+  arc=3pt,
+  boxrule=0.8pt
+}
+
+\newtcolorbox{notebox}[1]{
+  colback=LightBg,
+  colframe=AccentBlue,
+  coltitle=white,
+  fonttitle=\bfseries\small,
+  title=#1,
+  arc=3pt,
+  boxrule=0.8pt
+}
+
+\begin{document}
+
+% ==============================================================================
+% 1. PAGE DE GARDE
+% ==============================================================================
+\begin{titlepage}
+\centering
+\vspace*{0.2cm}
+\begin{minipage}[c]{0.26\textwidth}
+  \includegraphics[width=\linewidth]{assets/logos/uae.png}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.46\textwidth}
+  \centering
+  {\normalsize \textbf{UNIVERSITÉ ABDELMALEK ESSAADI}}\\[0.15cm]
+  {\small \textbf{ÉCOLE NATIONALE DES SCIENCES APPLIQUÉES D'AL HOCEIMA (ENSAH)}}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.20\textwidth}
+  \flushright
+  \includegraphics[width=0.88\linewidth]{assets/logos/ensah.png}
+\end{minipage}\\[0.3cm]
+\rule{\textwidth}{1.2pt}\\[0.6cm]
+
+{\large \textsc{Module : Cloud Computing \& DevOps}}\\[0.3cm]
+{\normalsize Année Universitaire : 2026 -- 2027}\\[1.2cm]
+
+\begin{tcolorbox}[colback=LightBg, colframe=PrimaryGreen, arc=6pt, boxrule=1.5pt]
+\centering
+\vspace{0.5cm}
+{\LARGE \textbf{\textcolor{PrimaryGreen}{RAPPORT DE PROJET ACADÉMIQUE}}}\\[0.5cm]
+{\Large \textbf{Microservices Deployment \& CI/CD Configuration\\in a Cloud-Native Environment}}\\[0.4cm]
+{\large \textit{Conception, Conteneurisation, Automatisation CI/CD, Déploiement Kubernetes\\et Supervision d'une Marketplace Multi-Vendeurs (DevOps-M)}}
+\vspace{0.5cm}
+\end{tcolorbox}
+
+\vspace{1.2cm}
+\begin{minipage}{0.48\textwidth}
+\begin{flushleft}
+\textbf{\textcolor{PrimaryGreen}{Réalisé par :}}\\
+\vspace{0.2cm}
+$\bullet$ Yahya \textsc{Azalmat}\\
+$\bullet$ Mohssine \textsc{Elchlaihi}
+\end{flushleft}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\begin{flushright}
+\textbf{\textcolor{PrimaryGreen}{Encadré par :}}\\
+\vspace{0.2cm}
+Pr. Hayat \textsc{Routaib}
+\end{flushright}
+\end{minipage}
+
+\vfill
+{\small
+\textbf{Environnement technique :} Java 21 / Spring Boot 4.1.2 $\cdot$ React 19 / TypeScript $\cdot$ PostgreSQL 17\\
+Docker \& Docker Compose $\cdot$ Kubernetes (Kind v1.37) $\cdot$ Jenkins $\cdot$ Prometheus \& Grafana
+}\\[0.5cm]
+\rule{\textwidth}{0.8pt}\\[0.2cm]
+{\small Dépôt Git : \url{https://github.com/Yahya-dev20/marketplace}}
+\end{titlepage}
+
+% ==============================================================================
+% 2. REMERCIEMENTS
+% ==============================================================================
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+
+Nous tenons à exprimer notre profonde gratitude à notre encadrante, \textbf{Professeure Hayat Routaib}, pour la qualité de son enseignement dans le cadre du module \textit{Cloud Computing \& DevOps}, ses orientations pédagogiques précieuses et son suivi tout au long de la réalisation de ce projet.
+
+Nos remerciements s'adressent également à l'ensemble du corps professoral et administratif de l'\textbf{École Nationale des Sciences Appliquées d'Al Hoceima (ENSAH)} (Université Abdelmalek Essaadi) pour les connaissances et les compétences techniques qu'ils nous transmettent au quotidien.
+
+Enfin, nous remercions nos familles et nos collègues étudiants pour leur soutien constant et les échanges constructifs qui ont contribué à l'aboutissement de ce travail.
+
+% ==============================================================================
+% 3. RÉSUMÉ
+% ==============================================================================
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+Ce rapport présente la conception, le développement, l'automatisation et le déploiement d'une plateforme de commerce électronique multi-vendeurs baptisée \textbf{DevOps-M Marketplace}, reposant sur une architecture microservices \textit{Cloud-Native}. L'application s'articule autour de cinq microservices métier développés en \textbf{Java 21 / Spring Boot 4.1.2} (\texttt{user-service}, \texttt{catalog-service}, \texttt{cart-service}, \texttt{order-service}, \texttt{notification-service}), d'une passerelle \textbf{Spring Cloud Gateway} (\texttt{api-gateway}), d'une base relationnelle \textbf{PostgreSQL 17} segmentée en cinq bases dédiées, et d'une interface web \textbf{React 19 / TypeScript} servie par \textbf{Nginx}.
+
+Face aux contraintes de coût des services managés AWS (EC2, EKS, ECR), l'infrastructure complète a été déployée gratuitement en local grâce à \textbf{Docker}, \textbf{Docker Compose} et un cluster \textbf{Kubernetes (Kind v1.37.0)}. Une chaîne d'intégration et de déploiement continus (\textbf{CI/CD}) automatisée sous \textbf{Jenkins} enchaîne 17 étapes : compilation Maven, contrôle qualité Checkstyle, tests unitaires JUnit et d'intégration PostgreSQL, tests frontend ESLint/Vitest, construction d'images Docker légères, chargement dans Kind et mise à jour sans interruption sur Kubernetes. Enfin, une pile d'observabilité basée sur \textbf{Prometheus}, \textbf{Blackbox Exporter} et \textbf{Grafana} supervise la disponibilité HTTP/TCP des services ainsi que l'utilisation CPU, mémoire, réseau et disque du cluster.
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+% ==============================================================================
+% 4. INTRODUCTION GÉNÉRALE
+% ==============================================================================
+\chapter{Introduction générale}
+
+\section{Contexte du Cloud Computing et du DevOps}
+L'évolution rapide des architectures logicielles a conduit l'industrie vers le modèle \textbf{Cloud-Native}, fondé sur la modularité, la conteneurisation et l'automatisation. Contrairement aux applications monolithiques traditionnelles où toute modification impose un redéploiement complet et risqué, l'approche microservices découpe un système complexe en services autonomes, chacun responsable d'un domaine métier précis et déployable indépendamment.
+
+Parallèlement, la culture \textbf{DevOps} vise à unifier le développement logiciel (\textit{Dev}) et l'exploitation informatique (\textit{Ops}) par l'automatisation systématique des tests, de la construction des artefacts, de la livraison continue (\textbf{CI/CD}) et de la supervision (\textit{monitoring}).
+
+\section{Objectifs du projet}
+Dans le cadre du module \textit{Cloud Computing \& DevOps}, notre projet vise à mettre en œuvre l'ensemble d'une chaîne DevOps moderne autour d'une application réaliste de \textbf{Marketplace multi-vendeurs} :
+\begin{itemize}
+    \item Concevoir et développer 5 microservices métier Spring Boot, un API Gateway et un frontend React.
+    \item Conteneuriser chaque composant à l'aide de Docker et orchestrer l'exécution locale avec Docker Compose.
+    \item Automatiser les tests, l'analyse statique, le packaging et le déploiement continu via un pipeline Jenkins déclaratif (\texttt{Jenkinsfile}).
+    \item Déployer l'application sur un cluster Kubernetes local (\textbf{Kind}), avec gestion de la persistance, des ConfigMaps et des Secrets.
+    \item Mettre en place une supervision complète du cluster et des services avec \textbf{Prometheus}, \textbf{Blackbox Exporter} et \textbf{Grafana}.
+\end{itemize}
+
+\section{Démarche adoptée et choix de l'environnement local}
+L'intitulé initial du sujet évoque le déploiement sur AWS Cloud (EC2, ECS/EKS, ECR, CodePipeline, CloudWatch). En raison des coûts financiers et des limitations de crédits étudiants sur AWS, nous avons fait le choix technique d'un \textbf{environnement Cloud-Native 100\% local et open source} reproduisant fidèlement les mécanismes d'AWS :
+\begin{itemize}
+    \item \textbf{Kind (Kubernetes in Docker)} remplace Amazon EKS pour l'orchestration de conteneurs.
+    \item \textbf{Le registre local containerd de Kind} et les images Docker locales remplacent Amazon ECR.
+    \item \textbf{Jenkins} en conteneur remplace AWS CodePipeline / CodeBuild.
+    \item \textbf{Prometheus + Grafana} remplacent Amazon CloudWatch.
+\end{itemize}
+Cette approche garantit un coût nul (\textbf{0 DH}) tout en conservant des manifestes Kubernetes et des pratiques directement portables vers AWS EKS.
+
+% ==============================================================================
+% 5. PROBLÉMATIQUE ET OBJECTIFS
+% ==============================================================================
+\chapter{Problématique et objectifs}
+
+\section{Limites du déploiement manuel et du monolithisme}
+Déployer manuellement une application composée de sept services applicatifs et d'une base de données expose l'équipe à plusieurs difficultés majeures :
+\begin{enumerate}
+    \item \textbf{Incohérence d'environnement :} différences de versions JDK, Node.js ou variables d'environnement entre le poste de développement et l'environnement cible.
+    \item \textbf{Risque d'erreur humaine :} oubli d'une étape de compilation, mauvaise URL de base de données, ou démarrage dans un ordre incorrect.
+    \item \textbf{Absence de validation systématique :} sans tests automatisés avant livraison, une régression sur le panier ou le catalogue peut atteindre la production.
+    \item \textbf{Temps d'indisponibilité :} redémarrer manuellement des processus provoque des coupures de service sans mécanisme de \textit{rollout} contrôlé.
+\end{enumerate}
+
+\section{Problématique centrale}
+\textit{Comment concevoir, tester, livrer et superviser de manière reproductible, automatisée et sans coût cloud une application e-commerce multi-services tout en garantissant sa disponibilité, l'isolation de ses données et la visibilité sur la consommation des ressources du cluster ?}
+
+\section{Objectifs techniques visés}
+\begin{table}[H]
+\centering
+\caption{Correspondance entre problématiques et solutions DevOps adoptées}
+\begin{tabularx}{\textwidth}{>{\bfseries}p{4.5cm} X}
+\toprule
+Problématique & Solution mise en œuvre dans le projet \\
+\midrule
+Portabilité et dépendances & Conteneurisation multi-stage Docker (JDK 21 / JRE 21, Node 24 / Nginx Alpine). \\
+Livraison manuelle lente & Pipeline Jenkins à 17 stages (\texttt{Jenkinsfile}) avec builds tagués \texttt{ci-<N>}. \\
+Résilience et routage & Orchestration Kubernetes (Kind) avec Services ClusterIP et API Gateway. \\
+Isolation des données & Une base PostgreSQL dédiée par microservice métier + PersistentVolumeClaim. \\
+Visibilité et détection & Sondes Blackbox HTTP/TCP, métriques cAdvisor/Kubelet et dashboards Grafana. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==============================================================================
+% 6. PRÉSENTATION DE L'APPLICATION MARKETPLACE
+% ==============================================================================
+\chapter{Présentation de l'application Marketplace}
+
+\section{Présentation générale et fonctionnalités}
+\textbf{DevOps-M Marketplace} est une plateforme e-commerce multi-vendeurs permettant à plusieurs boutiques de proposer leurs produits dans un catalogue unifié. Elle distingue deux parcours principaux :
+\begin{itemize}
+    \item \textbf{Parcours Client :} consultation de la page d'accueil et du catalogue filtrable par catégorie, boutique ou disponibilité ; consultation des fiches produits ; gestion du panier ; simulation de commande et paiement ; suivi du statut de livraison et consultation des notifications.
+    \item \textbf{Parcours Vendeur :} inscription et authentification sécurisée par jeton Bearer (\texttt{seller-auth}) ; création et gestion de boutique ; publication de produits avec téléversement d'images validées ; mise à jour des stocks et consultation des commandes clients reçues.
+\end{itemize}
+
+\section{Description des microservices et composants}
+\begin{table}[H]
+\centering
+\caption{Inventaire des composants applicatifs de DevOps-M Marketplace}
+\begin{tabularx}{\textwidth}{l l l X}
+\toprule
+\textbf{Service} & \textbf{Port} & \textbf{Base de données} & \textbf{Responsabilité principale} \\
+\midrule
+\texttt{frontend} & 80 & -- & Interface React/TypeScript servie par Nginx ; proxy \texttt{/api/} vers la passerelle. \\
+\texttt{api-gateway} & 8080 & -- & Point d'entrée unique (Spring Cloud Gateway WebMVC) routant vers les 5 services. \\
+\texttt{user-service} & 8081 & \texttt{user\_db} & Gestion utilisateurs (\texttt{CUSTOMER}, \texttt{SELLER}, \texttt{ADMIN}) et authentification vendeur PBKDF2. \\
+\texttt{catalog-service} & 8082 & \texttt{catalog\_db} & Boutiques, catégories, produits, stocks et stockage binaire des images validées. \\
+\texttt{cart-service} & 8083 & \texttt{cart\_db} & Gestion des paniers clients (ajout, quantité, suppression, vidage). \\
+\texttt{order-service} & 8084 & \texttt{order\_db} & Checkout panier, paiement simulé, expédition, livraison et vue commandes vendeur. \\
+\texttt{notification-service} & 8085 & \texttt{notification\_db} & Création, consultation (toutes / non lues) et marquage des notifications. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Technologies utilisées (avec logos officiels)}
+Le Tableau \ref{tab:tech-stack} présente l'ensemble des technologies utilisées dans le cycle de développement, de test, de déploiement et de supervision.
+
+\begin{longtable}{m{1.3cm} m{3.4cm} m{2.8cm} m{6.8cm}}
+\caption{Technologies et outils du projet DevOps-M Marketplace} \label{tab:tech-stack} \\
+\toprule
+\textbf{Logo} & \textbf{Technologie} & \textbf{Version / Détail} & \textbf{Rôle dans le projet} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Logo} & \textbf{Technologie} & \textbf{Version / Détail} & \textbf{Rôle dans le projet} \\
+\midrule
+\endhead
+\includegraphics[width=0.9cm]{assets/logos/java.png} & \textbf{Java / Spring Boot} & Java 21 / Boot 4.1.2 & Langage et framework des 5 microservices REST et de l'API Gateway. \\
+\includegraphics[width=0.9cm]{assets/logos/spring.png} & \textbf{Spring Cloud} & 2025.1.4 & Routage centralisé (\texttt{gateway-server-webmvc}) et sondes Actuator. \\
+\includegraphics[width=0.9cm]{assets/logos/react.png} & \textbf{React.js / Vite} & React 19.3 / TS 6.0 & Interface utilisateur SPA multi-pages avec React Router 8.5 et tests Vitest. \\
+\includegraphics[width=0.9cm]{assets/logos/postgresql.png} & \textbf{PostgreSQL} & PostgreSQL 17 & SGBD relationnel hébergeant les 5 bases isolées (\texttt{*\_db}). \\
+\includegraphics[width=0.9cm]{assets/logos/docker.png} & \textbf{Docker \& Compose} & Docker 29.9.2 & Conteneurisation multi-stage et orchestration locale (\texttt{compose.yaml}). \\
+\includegraphics[width=0.9cm]{assets/logos/kubernetes.png} & \textbf{Kubernetes} & v1.37.0 & Orchestration des pods, services ClusterIP, ConfigMaps, Secrets et PVC. \\
+\includegraphics[width=0.9cm]{assets/logos/kind.png} & \textbf{Kind} & node v1.37.0 & Cluster Kubernetes local exécuté dans Docker (\texttt{devops-marketplace}). \\
+\includegraphics[width=0.9cm]{assets/logos/jenkins.png} & \textbf{Jenkins} & LTS JDK 21 & Serveur d'automatisation CI/CD exécutant le \texttt{Jenkinsfile} à 17 stages. \\
+\includegraphics[width=0.9cm]{assets/logos/git.png} & \textbf{Git \& GitHub} & \texttt{Yahya-dev20/marketplace} & Gestion de version et déclenchement du pipeline sur la branche \texttt{main}. \\
+\includegraphics[width=0.9cm]{assets/logos/maven.png} & \textbf{Maven Wrapper} & \texttt{mvnw} & Compilation Java, Checkstyle, Surefire (JUnit), Failsafe (IT) et packaging JAR. \\
+\includegraphics[width=0.9cm]{assets/logos/prometheus.png} & \textbf{Prometheus} & v3.5.1 & Collecte de métriques cAdvisor, Kubelet, API Server et sondes Blackbox. \\
+\includegraphics[width=0.9cm]{assets/logos/grafana.png} & \textbf{Grafana} & 12.3.1 & Tableaux de bord provisionnés de disponibilité et d'usage du cluster. \\
+\includegraphics[width=0.9cm]{assets/logos/postman.png} & \textbf{Postman / REST} & Client API & Validation manuelle et automatisée des routes REST exposées par la Gateway. \\
+\bottomrule
+\end{longtable}
+
+\section{Interfaces réelles et fonctionnalités de l'application}
+Les captures suivantes proviennent directement de l'application exécutée sur notre cluster Kubernetes local via \texttt{kubectl port-forward svc/frontend 18080:80}.
+
+La Figure~\ref{fig:mk-home} montre la page d'accueil de \textit{DevOps-M Marketplace}, offrant un accès direct au catalogue unifié et à l'espace vendeur. La Figure~\ref{fig:mk-products} présente la vue catalogue avec les 7 produits actifs issus des boutiques \textit{Atlas Démonstration} et \textit{YAHYA AZ}, accompagnés de filtres par catégorie, boutique et stock.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{assets/screenshots/01_marketplace_home.png}
+\caption{Interface d'accueil réelle de l'application DevOps-M Marketplace (\texttt{http://localhost:18080/}).}
+\label{fig:mk-home}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{assets/screenshots/02_marketplace_products.png}
+\caption{Catalogue multi-vendeurs réel affichant les produits, boutiques, catégories et filtres de recherche.}
+\label{fig:mk-products}
+\end{figure}
+
+La Figure~\ref{fig:mk-detail} illustre la fiche détaillée d'un produit (\textit{Ordinateur Lenovo ThinkPad}) avec le stock en temps réel et le bouton d'ajout au panier. La Figure~\ref{fig:mk-cart} montre le panier client fonctionnel (\textit{Clavier mécanique Azur}), calculant dynamiquement le sous-total et le total avant passage à la commande, tandis que la Figure~\ref{fig:mk-seller} présente le portail de connexion et d'inscription des vendeurs.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{assets/screenshots/03_marketplace_product_detail.png}
+\caption{Page de détail d'un produit avec gestion de stock et ajout au panier.}
+\label{fig:mk-detail}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{assets/screenshots/04_marketplace_cart.png}
+\caption{Page panier réelle avec ajustement des quantités et résumé de commande.}
+\label{fig:mk-cart}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\textwidth]{assets/screenshots/05_marketplace_seller.png}
+\caption{Portail d'authentification de l'Espace vendeur (\texttt{/seller}).}
+\label{fig:mk-seller}
+\end{figure}
+
+% ==============================================================================
+% 7. ARCHITECTURE TECHNIQUE DU PROJET
+% ==============================================================================
+\chapter{Architecture technique du projet}
+
+\section{Architecture globale et flux de communication}
+L'architecture technique repose sur une séparation claire entre la couche présentation (\textbf{Frontend React + Nginx}), la couche routage (\textbf{API Gateway}), la couche métier (\textbf{5 microservices Spring Boot}), la couche données (\textbf{PostgreSQL 17}) et les couches transversales (\textbf{Jenkins CI/CD} et \textbf{Prometheus/Grafana}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=0.9cm and 1.1cm,
+    box/.style={rectangle, draw=PrimaryGreen, fill=LightBg, rounded corners=4pt, minimum width=2.5cm, minimum height=0.9cm, align=center, font=\footnotesize\bfseries},
+    db/.style={cylinder, shape border rotate=90, draw=AccentBlue, fill=blue!5, aspect=0.25, minimum width=2.2cm, minimum height=0.9cm, align=center, font=\footnotesize\bfseries},
+    mon/.style={rectangle, draw=orange!80!black, fill=orange!8, rounded corners=4pt, minimum width=2.5cm, minimum height=0.8cm, align=center, font=\footnotesize\bfseries},
+    arr/.style={-{Stealth[length=2.5mm]}, thick, color=PrimaryGreen}
+]
+\node[box] (user) {Navigateur / Client};
+\node[box, below=0.8cm of user] (fe) {Frontend React + Nginx\\(port 80)};
+\node[box, below=0.8cm of fe] (gw) {API Gateway\\(port 8080)};
+
+\node[box, below left=1.2cm and 2.5cm of gw] (usr) {user-service\\(8081)};
+\node[box, right=0.4cm of usr] (cat) {catalog-service\\(8082)};
+\node[box, right=0.4cm of cat] (crt) {cart-service\\(8083)};
+\node[box, right=0.4cm of crt] (ord) {order-service\\(8084)};
+\node[box, right=0.4cm of ord] (not) {notification-service\\(8085)};
+
+\node[db, below=1.1cm of crt] (pg) {PostgreSQL 17 (port 5432)\\\scriptsize user\_db $\cdot$ catalog\_db $\cdot$ cart\_db $\cdot$ order\_db $\cdot$ notification\_db};
+
+\node[mon, right=1.2cm of gw] (prom) {Prometheus + Blackbox\\(9090 / 9115)};
+\node[mon, above=0.7cm of prom] (graf) {Grafana\\(port 3000)};
+
+\draw[arr] (user) -- node[right, font=\scriptsize]{HTTP} (fe);
+\draw[arr] (fe) -- node[right, font=\scriptsize]{\texttt{/api/*}} (gw);
+\draw[arr] (gw) -- (usr);
+\draw[arr] (gw) -- (cat);
+\draw[arr] (gw) -- (crt);
+\draw[arr] (gw) -- (ord);
+\draw[arr] (gw) -- (not);
+
+\draw[arr, dashed] (usr) -- (pg);
+\draw[arr, dashed] (cat) -- (pg);
+\draw[arr, dashed] (crt) -- (pg);
+\draw[arr, dashed] (ord) -- (pg);
+\draw[arr, dashed] (not) -- (pg);
+
+\draw[arr, color=orange!80!black] (prom) -- node[above, font=\scriptsize]{Probes} (gw);
+\draw[arr, color=orange!80!black] (graf) -- node[right, font=\scriptsize]{PromQL} (prom);
+\end{tikzpicture}
+\caption{Architecture microservices et flux de supervision dans le cluster Kind.}
+\label{fig:arch-global}
+\end{figure}
+
+\section{Communication inter-microservices}
+Les appels clients transitent exclusivement par le serveur Nginx du pod \texttt{frontend} qui proxifie les requêtes \texttt{/api/} vers \texttt{http://api-gateway:8080}. L'API Gateway résout chaque microservice via les variables de la ConfigMap \texttt{marketplace-config} :
+\begin{itemize}
+    \item \texttt{/api/users/**} $\rightarrow$ \texttt{http://user-service:8081}
+    \item \texttt{/api/catalog/**} $\rightarrow$ \texttt{http://catalog-service:8082}
+    \item \texttt{/api/carts/**} $\rightarrow$ \texttt{http://cart-service:8083}
+    \item \texttt{/api/orders/**} $\rightarrow$ \texttt{http://order-service:8084}
+    \item \texttt{/api/notifications/**} $\rightarrow$ \texttt{http://notification-service:8085}
+\end{itemize}
+En interne, lors d'un passage de commande (\textit{checkout}), \texttt{order-service} interagit par HTTP REST avec \texttt{cart-service}, \texttt{catalog-service} et \texttt{notification-service} pour valider les articles, ajuster les stocks et notifier automatiquement le client. De même, \texttt{catalog-service} et \texttt{order-service} vérifient l'identité vendeur via \texttt{user-service}.
+
+\section{Architecture Kubernetes et séparation par Namespaces}
+Le cluster Kind \texttt{devops-marketplace} isole logiquement les composants applicatifs et de supervision :
+\begin{itemize}
+    \item \textbf{Namespace \texttt{marketplace} :} 8 Deployments (\texttt{frontend}, \texttt{api-gateway}, 5 microservices, \texttt{postgres}), 8 Services de type \texttt{ClusterIP}, 2 ConfigMaps applicatives (\texttt{marketplace-config}, \texttt{postgres-init}), 1 Secret (\texttt{marketplace-db}) et 1 \texttt{PersistentVolumeClaim} (\texttt{postgres-pvc}, 2~GiB).
+    \item \textbf{Namespace \texttt{marketplace-monitoring} :} 3 Deployments (\texttt{prometheus}, \texttt{blackbox}, \texttt{grafana}), 3 Services \texttt{ClusterIP}, 2 ConfigMaps (\texttt{prometheus}, \texttt{grafana}), 1 Secret (\texttt{grafana-admin}) et les objets RBAC (\texttt{ServiceAccount}, \texttt{ClusterRole}, \texttt{ClusterRoleBinding}).
+\end{itemize}
+
+% ==============================================================================
+% 8. CONTENEURISATION AVEC DOCKER
+% ==============================================================================
+\chapter{Conteneurisation avec Docker}
+
+\section{Stratégie de construction multi-stage des Dockerfiles}
+Chaque microservice backend ainsi que le frontend disposent d'un \texttt{Dockerfile} dédié optimisant la taille finale des images :
+\begin{itemize}
+    \item \textbf{Backend Java :} une première étape \texttt{eclipse-temurin:21-jdk} compile le projet via \texttt{./mvnw -B -DskipTests package}, puis une seconde étape \texttt{eclipse-temurin:21-jre} copie uniquement le JAR généré (\texttt{app.jar}).
+    \item \textbf{Frontend React :} une étape \texttt{node:24-alpine} exécute \texttt{npm ci \&\& npm run build}, puis \texttt{nginx:alpine} sert les fichiers statiques \texttt{dist/} avec une configuration personnalisée (\texttt{nginx.conf}).
+\end{itemize}
+
+Pour accélérer la phase de livraison continue (CD) dans Jenkins, le projet utilise des images de base locales (\texttt{marketplace/<composant>:1.0}) complétées par des Dockerfiles légers de runtime (\texttt{infrastructure/jenkins/java-runtime.Dockerfile} et \texttt{frontend-runtime.Dockerfile}) qui injectent directement les artefacts compilés par la CI dans l'image taguée \texttt{ci-<BUILD\_NUMBER>}.
+
+\section{Orchestration locale avec Docker Compose}
+Le fichier \texttt{Marketplace/infrastructure/docker/compose.yaml} permet de démarrer l'ensemble de la stack applicative hors Kubernetes (\texttt{devops-marketplace}) avec une base PostgreSQL 17 exposée localement sur \texttt{127.0.0.1:5433}, des scripts d'initialisation montés en lecture seule (\texttt{./postgres-init}) et des dépendances conditionnelles (\texttt{condition: service\_healthy} sur PostgreSQL).
+
+\section{Conteneurs et images réellement présents sur l'hôte}
+Les sorties ci-dessous témoignent de l'état réel du moteur Docker sur notre machine :
+\begin{terminalbox}{Sortie réelle : \texttt{docker ps} et tailles des images \texttt{marketplace/*:ci-20}}
+\begin{verbatim}
+NAMES                              IMAGE                        STATUS       PORTS
+jenkins                            marketplace/jenkins-cd:1.0   Up 3 hours   127.0.0.1:8090->8080/tcp
+marketplace-postgres               postgres:17                  Up 3 hours   127.0.0.1:5433->5432/tcp
+devops-marketplace-control-plane   kindest/node:v1.37.0         Up 2 hours   127.0.0.1:64067->6443/tcp
+
+REPOSITORY                         TAG       SIZE
+marketplace/frontend               ci-20     157MB
+marketplace/api-gateway            ci-20     612MB
+marketplace/user-service           ci-20     689MB
+marketplace/catalog-service        ci-20     689MB
+marketplace/cart-service           ci-20     689MB
+marketplace/order-service          ci-20     689MB
+marketplace/notification-service   ci-20     689MB
+\end{verbatim}
+\end{terminalbox}
+
+% ==============================================================================
+% 9. AUTOMATISATION CI/CD AVEC JENKINS
+% ==============================================================================
+\chapter{Automatisation CI/CD avec Jenkins}
+
+\section{Présentation de l'infrastructure Jenkins}
+Jenkins s'exécute dans un conteneur personnalisé construit depuis \texttt{infrastructure/jenkins/Dockerfile} (image \texttt{marketplace/jenkins-cd:1.0}). Basé sur \texttt{jenkins/jenkins:lts-jdk21}, ce conteneur embarque les binaires \texttt{docker} CLI et \texttt{kubectl v1.37.0}, monte le socket Docker de l'hôte, partage le réseau \texttt{marketplace-ci} avec la base de tests \texttt{marketplace-postgres}, et accède au cluster Kind via le kubeconfig interne \texttt{/var/jenkins\_home/kubeconfig-kind}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{assets/screenshots/11_jenkins_pipeline.png}
+\caption{Capture réelle du pipeline \texttt{marketplace-ci} dans Jenkins : artefacts JAR générés, courbe de tendance des tests (9/9 réussis sans erreur) et historique des builds (\texttt{\#31} stable).}
+\label{fig:jenkins-pipeline}
+\end{figure}
+
+\section{Architecture du pipeline déclaratif (\texttt{Jenkinsfile})}
+Le job \texttt{marketplace-ci} suit la branche \texttt{main} du dépôt GitHub et exécute 17 stages séquentiels décrits dans \texttt{Marketplace/Jenkinsfile} (Tableau~\ref{tab:jenkins-stages}).
+
+\begin{longtable}{c l l X}
+\caption{Détail des stages du pipeline Jenkins (\texttt{Marketplace/Jenkinsfile})} \label{tab:jenkins-stages} \\
+\toprule
+\textbf{\#} & \textbf{Stage} & \textbf{Phase} & \textbf{Action automatisée} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Stage} & \textbf{Phase} & \textbf{Action automatisée} \\
+\midrule
+\endhead
+1 & Checkout GitHub & CI & Clonage du dépôt Git (\texttt{checkout scm}) et vérification de l'arborescence. \\
+2 & Vérification structure & CI & Contrôle de présence de \texttt{pom.xml} et \texttt{mvnw} pour les 6 modules Java. \\
+3 & Vérification Java & CI & Validation des versions de \texttt{java} (JDK 21) et \texttt{git}. \\
+4 & Compilation Java & CI & \texttt{./mvnw -B -DskipTests compile} sur les 6 services. \\
+5 & Analyse Checkstyle & CI & Exécution de \texttt{maven-checkstyle-plugin:3.6.0:checkstyle}. \\
+6 & Dépendances Maven & CI & Génération de l'arbre des dépendances (\texttt{dependency:tree}). \\
+7 & Sécurité OWASP & CI & Conditionnel (\texttt{RUN\_SECURITY\_SCAN=true}) : \texttt{dependency-check-maven:13.0.0}. \\
+8 & Tests unitaires & CI & Exécution de \texttt{./mvnw -B test} connectée à \texttt{marketplace-postgres}. \\
+9 & Tests intégration PG & CI & Maven Failsafe (\texttt{integration-test} \& \texttt{verify}) sur \texttt{user-service}. \\
+10 & Packaging JAR & CI & Génération des JAR exécutables (\texttt{./mvnw -B -DskipTests package}). \\
+11 & Installation Frontend & CI & Installation reproductible Node 24 via \texttt{npm ci}. \\
+12 & Qualité Frontend & CI & Vérification statique ESLint (\texttt{npm run lint}). \\
+13 & Tests Frontend & CI & Suite de tests unitaires Vitest (\texttt{npm run test}). \\
+14 & Build Frontend & CI & Compilation TypeScript et bundle Vite (\texttt{npm run build}). \\
+14b & Sécurité Frontend & CI & Audit des vulnérabilités npm (\texttt{npm audit --audit-level=high}). \\
+15 & Docker Build & CD & Construction des 7 images \texttt{ci-<BUILD\_NUMBER>} via \texttt{deploy.sh build}. \\
+16 & Load images into Kind & CD & Streaming \texttt{docker save | docker exec -i ... ctr images import -}. \\
+17 & Deploy Kubernetes & CD & Mise à jour des 7 Deployments, attente \texttt{rollout status} et test HTTP catalogue. \\
+\bottomrule
+\end{longtable}
+
+\section{Résultats réels du build \#31}
+Lors de l'exécution du \textbf{build \#31} du job \texttt{marketplace-ci} (terminé le 7 décembre 2026 à 01:56 UTC avec le statut \textbf{SUCCESS}, Figure~\ref{fig:jenkins-pipeline}), l'ensemble des étapes de compilation, tests unitaires (9/9 tests réussis), tests d'intégration, packaging des 6 JARs, build Docker, import dans Kind et déploiement Kubernetes (\texttt{ci-31}) ont réussi sans erreur. Les rapports JUnit/Failsafe et Checkstyle ont été archivés dans Jenkins via le bloc \texttt{post \{ always \}}.
+
+\begin{terminalbox}{Extrait réel du journal Jenkins — Build \#31 (\texttt{marketplace-ci})}
+\begin{verbatim}
+[2026-12-07T01:51:22.838Z] [INFO] Tests run: 1, Failures: 0 -- UserServiceApplicationTests
+[2026-12-07T01:51:36.461Z] [INFO] Tests run: 1, Failures: 0 -- Catalog_serviceApplicationTests
+[2026-12-07T01:51:45.700Z] [INFO] Tests run: 1, Failures: 0 -- Cart_serviceApplicationTests
+[2026-12-07T01:51:45.700Z] [INFO] Tests run: 2, Failures: 0 -- CartCalculationTest
+[2026-12-07T01:51:55.891Z] [INFO] Tests run: 1, Failures: 0 -- Order_serviceApplicationTests
+[2026-12-07T01:52:05.441Z] [INFO] Tests run: 1, Failures: 0 -- NotificationServiceApplicationTests
+[2026-12-07T01:52:12.326Z] [INFO] Tests run: 1, Failures: 0 -- ApiGatewayApplicationTests
+[2026-12-07T01:52:21.691Z] [INFO] Tests run: 1, Failures: 0 -- UserServiceIT (Failsafe IT)
+Finished: SUCCESS
+\end{verbatim}
+\end{terminalbox}
+
+% ==============================================================================
+% 10. DÉPLOIEMENT AVEC KUBERNETES
+% ==============================================================================
+\chapter{Déploiement avec Kubernetes}
+
+\section{Configuration du cluster Kind}
+Le cluster local \texttt{devops-marketplace} repose sur \textbf{Kind} avec un nœud contrôleur/travailleur (\texttt{devops-marketplace-control-plane}, image \texttt{kindest/node:v1.37.0}, runtime \texttt{containerd://2.3.4}). Ce nœud expose l'API Kubernetes localement sur \texttt{127.0.0.1:64067}.
+
+\section{Organisation des ressources et manifestes YAML}
+Les manifestes situés dans \texttt{Marketplace/infrastructure/kubernetes/} définissent :
+\begin{itemize}
+    \item \textbf{Configuration centralisée (\texttt{configmap.yaml}) :} URLs internes des microservices (\texttt{http://user-service:8081}, etc.) et script SQL d'initialisation des 5 bases PostgreSQL (\texttt{postgres-init}).
+    \item \textbf{Persistance (\texttt{postgres.yaml}) :} \texttt{PersistentVolumeClaim} \texttt{postgres-pvc} (2~GiB, \texttt{ReadWriteOnce}), stratégie de déploiement \texttt{Recreate} et sonde \texttt{readinessProbe} via \texttt{pg\_isready}.
+    \item \textbf{Microservices & Gateway :} chaque service Java limite sa consommation mémoire à \texttt{768Mi} (avec \texttt{JAVA\_TOOL\_OPTIONS="-XX:MaxRAMPercentage=70"}) pour une requête de \texttt{128Mi} et \texttt{100m} CPU, et reçoit son mot de passe depuis le Secret \texttt{marketplace-db}.
+    \item \textbf{Frontend (\texttt{frontend.yaml}) :} Nginx exposé en \texttt{ClusterIP} sur le port 80 (\texttt{32Mi}--{256Mi} RAM).
+\end{itemize}
+
+\section{Vérification de l'état réel du cluster}
+La commande \texttt{kubectl --context kind-devops-marketplace get deployments,pods,svc -n marketplace} confirme que les 8 Deployments déployés avec le tag \texttt{ci-31} sont tous en état \texttt{1/1 Running}.
+
+\begin{terminalbox}{Sortie réelle : état des nœuds, déploiements, pods et services Kubernetes}
+\begin{verbatim}
+$ kubectl --context kind-devops-marketplace get nodes -o wide
+NAME                               STATUS   ROLES           VERSION   INTERNAL-IP   RUNTIME
+devops-marketplace-control-plane   Ready    control-plane   v1.37.0   172.21.0.2    containerd://2.3.4
+
+$ kubectl --context kind-devops-marketplace -n marketplace get deployments \
+  -o 'custom-columns=APP:.metadata.name,IMAGE:.spec.template.spec.containers[0].image,READY:.status.readyReplicas'
+APP                    IMAGE                                    READY
+api-gateway            marketplace/api-gateway:ci-31            1
+cart-service           marketplace/cart-service:ci-31           1
+catalog-service        marketplace/catalog-service:ci-31        1
+frontend               marketplace/frontend:ci-31               1
+notification-service   marketplace/notification-service:ci-31   1
+order-service          marketplace/order-service:ci-31          1
+postgres               postgres:17                              1
+user-service           marketplace/user-service:ci-31           1
+\end{verbatim}
+\end{terminalbox}
+
+Pour accéder à l'application depuis Windows, le service \texttt{frontend} est exposé localement par redirection de port :
+\begin{center}
+\texttt{kubectl --context kind-devops-marketplace -n marketplace port-forward svc/frontend 18080:80}
+\end{center}
+
+% ==============================================================================
+% 11. MONITORING AVEC PROMETHEUS ET GRAFANA
+% ==============================================================================
+\chapter{Monitoring avec Prometheus et Grafana}
+
+\section{Architecture de supervision}
+L'infrastructure d'observabilité déployée via \texttt{Marketplace/infrastructure/monitoring/monitoring.yaml} dans le namespace \texttt{marketplace-monitoring} associe trois composants complémentaires :
+\begin{enumerate}
+    \item \textbf{Blackbox Exporter (\texttt{v0.27.0}) :} réalise des sondes actives \texttt{http\_2xx} vers le frontend, le catalogue et les six endpoints \texttt{/actuator/health}, ainsi qu'une sonde \texttt{tcp\_connect} vers \texttt{postgres:5432}.
+    \item \textbf{Prometheus (\texttt{v3.5.1}) :} doté d'un \texttt{ServiceAccount} et d'un \texttt{ClusterRole} en lecture seule, il collecte toutes les 15 secondes les sondes Blackbox ainsi que les métriques natives du cluster via le proxy sécurisé de l'API Server Kubernetes : \texttt{kubernetes-apiservers}, \texttt{kubernetes-nodes} (Kubelet) et \texttt{kubernetes-cadvisor} (ressources CPU, RAM, réseau et disque des conteneurs et du nœud).
+    \item \textbf{Grafana (\texttt{12.3.1}) :} provisionné automatiquement avec la source Prometheus (\texttt{http://prometheus:9090}) et deux tableaux de bord JSON prêts à l'emploi.
+\end{enumerate}
+
+\section{Collecte des métriques et cibles Prometheus}
+La Figure~\ref{fig:prom-targets} démontre que les cibles critiques du cluster (\texttt{kubernetes-apiservers}, \texttt{kubernetes-cadvisor}, \texttt{kubernetes-nodes}) sont toutes actives (\textbf{UP}, 13/13 cibles actives au total avec les 8 sondes HTTP, la sonde TCP PostgreSQL et l'auto-supervision Prometheus). La Figure~\ref{fig:prom-graph} illustre l'exécution directe d'une requête PromQL mesurant l'empreinte mémoire (\textit{Working Set}) de chaque pod du namespace \texttt{marketplace}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{assets/screenshots/06_prometheus_targets.png}
+\caption{Interface réelle Prometheus (\textit{Status $\rightarrow$ Target health}) affichant l'état \texttt{UP} des collecteurs Kubernetes API Server, cAdvisor et Kubelet.}
+\label{fig:prom-targets}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{assets/screenshots/07_prometheus_graph.png}
+\caption{Graphique PromQL réel mesurant la consommation mémoire (\texttt{container\_memory\_working\_set\_bytes}) par pod dans \texttt{marketplace}.}
+\label{fig:prom-graph}
+\end{figure}
+
+\section{Tableaux de bord Grafana et interprétation des résultats}
+Les captures des Figures~\ref{fig:graf-top}, \ref{fig:graf-pods} et \ref{fig:graf-health} présentent les deux tableaux de bord réels dans Grafana (\url{http://localhost:13000/}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{assets/screenshots/08_grafana_cluster_top.png}
+\caption{Tableau de bord Grafana \textit{Kubernetes Cluster — Ressources et Usage (Kind)} : jauges CPU/RAM, nombre de cœurs (16), pods actifs (20), sondes UP (9) et trafic API Server.}
+\label{fig:graf-top}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{assets/screenshots/09_grafana_cluster_pods.png}
+\caption{Tableau de bord Grafana (suite) : consommation CPU et RAM par Namespace, trafic réseau RX/TX des pods \texttt{marketplace} et usage disque \texttt{overlay}.}
+\label{fig:graf-pods}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{assets/screenshots/10_grafana_marketplace_health.png}
+\caption{Tableau de bord Grafana \textit{Marketplace — disponibilité et temps de réponse} : 9 sondes disponibles et courbes de latence par service.}
+\label{fig:graf-health}
+\end{figure}
+
+\textbf{Interprétation des mesures observées :}
+\begin{itemize}
+    \item \textbf{Utilisation CPU :} au repos, le nœud Kind consomme environ \textbf{1,55\%} de ses 16 cœurs virtuels, avec des pics ponctuels visibles lors des redémarrages de pods ou des requêtes.
+    \item \textbf{Utilisation Mémoire (RAM) :} le cluster utilise \textbf{3,41~GiB} soit \textbf{44,7\%} de la mémoire disponible. Le namespace \texttt{marketplace} consomme environ 1,9~GiB au total, répartis principalement sur les JVM Spring Boot (entre ~258~MiB pour \texttt{api-gateway} et ~378~MiB pour \texttt{order-service}), tandis que \texttt{postgres} utilise ~128~MiB et \texttt{frontend} (Nginx) seulement ~14~MiB.
+    \item \textbf{Disponibilité et latence :} les \textbf{9/9 sondes} Blackbox retournent \texttt{1} (UP) avec des temps de réponse stables de quelques millisecondes en régime établi.
+\end{itemize}
+
+% ==============================================================================
+% 12. TESTS ET VALIDATION
+% ==============================================================================
+\chapter{Tests et validation}
+
+\section{Stratégie de tests multi-niveaux}
+La validation du système combine des tests automatisés exécutés dans le pipeline Jenkins et des tests fonctionnels de bout en bout (E2E) réalisés directement sur le cluster Kind déployé :
+\begin{itemize}
+    \item \textbf{Tests unitaires backend (JUnit / Maven Surefire) :} chargement du contexte Spring Boot sur les 6 services et tests de calcul métier (\texttt{CartCalculationTest}).
+    \item \textbf{Test d'intégration PostgreSQL (Maven Failsafe) :} \texttt{UserServiceIT} vérifiant la persistance réelle sur \texttt{user\_db}.
+    \item \textbf{Tests frontend (ESLint + Vitest) :} 15 tests unitaires sur les composants et le catalogue (\texttt{App.test.tsx}, \texttt{Catalog.test.tsx}).
+    \item \textbf{Tests API de bout en bout (via Gateway/Frontend) :} validation des routes REST avec \texttt{Invoke-RestMethod} et \texttt{wget} (scénario complet : inscription/connexion vendeur $\rightarrow$ création boutique/produit $\rightarrow$ mise à jour stock $\rightarrow$ création client $\rightarrow$ panier $\rightarrow$ commande $\rightarrow$ paiement $\rightarrow$ expédition $\rightarrow$ livraison $\rightarrow$ notifications).
+\end{itemize}
+
+\begin{notebox}{Note concernant Postman}
+Le client Postman est installé sur le poste de travail et compatible avec toutes les routes exposées sur \texttt{http://localhost:18080/api/...}. Toutefois, la validation API automatisée présentée ici a été exécutée par script PowerShell (\texttt{Invoke-RestMethod}) pour garantir la reproductibilité ; aucune collection Postman exportée n'étant présente dans le dépôt Git, la capture Postman reste optionnelle.
+\end{notebox}
+
+\section{Tableau récapitulatif des résultats de tests}
+\begin{table}[H]
+\centering
+\caption{Synthèse des tests exécutés et résultats réels observés}
+\begin{tabularx}{\textwidth}{l l c c X}
+\toprule
+\textbf{Catégorie} & \textbf{Cible} & \textbf{Nombre} & \textbf{Statut} & \textbf{Observations} \\
+\midrule
+Tests unitaires Java & \texttt{user-service} & 1 & \textcolor{PrimaryGreen}{\textbf{PASSED}} & \texttt{UserServiceApplicationTests} (29,42~s) \\
+Tests unitaires Java & \texttt{catalog-service} & 1 & \textcolor{PrimaryGreen}{\textbf{PASSED}} & \texttt{Catalog\_serviceApplicationTests} (9,43~s) \\
+Tests unitaires Java & \texttt{cart-service} & 3 & \textcolor{PrimaryGreen}{\textbf{PASSED}} & Context + \texttt{CartCalculationTest} (2 tests) \\
+Tests unitaires Java & \texttt{order-service} & 1 & \textcolor{PrimaryGreen}{\textbf{PASSED}} & \texttt{Order\_serviceApplicationTests} (8,08~s) \\
+Tests unitaires Java & \texttt{notification-service} & 1 & \textcolor{PrimaryGreen}{\textbf{PASSED}} & \texttt{NotificationServiceApplicationTests} (4,78~s) \\
+Tests unitaires Java & \texttt{api-gateway} & 1 & \textcolor{PrimaryGreen}{\textbf{PASSED}} & \texttt{ApiGatewayApplicationTests} (3,98~s) \\
+Test d'intégration & \texttt{user-service} (PostgreSQL) & 1 & \textcolor{PrimaryGreen}{\textbf{PASSED}} & \texttt{UserServiceIT} via Failsafe (5,41~s) \\
+Qualité & Tests Frontend & \texttt{frontend} (ESLint + Vitest) & 15 & \textcolor{PrimaryGreen}{\textbf{PASSED}} & 2 fichiers de test, 15 assertions OK (3,64~s) \\
+Tests Santé Actuator & 6 services Spring Boot & 6 & \textcolor{PrimaryGreen}{\textbf{PASSED}} & Tous retournent \texttt{"status":"UP"} \\
+Test E2E API & Cycle complet Marketplace & 8 étapes & \textcolor{PrimaryGreen}{\textbf{PASSED}} & Auth, Shop, Produit, Panier, Commande \texttt{DELIVERED}, 4 notifications \\
+Monitoring & Prometheus + Grafana & 13 cibles & \textcolor{PrimaryGreen}{\textbf{PASSED}} & 13/13 cibles \texttt{UP}, 2 dashboards actifs \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==============================================================================
+% 13. SÉCURITÉ ET BONNES PRATIQUES DEVOPS
+% ==============================================================================
+\chapter{Sécurité et bonnes pratiques DevOps}
+
+\section{Gestion des secrets et variables sensibles}
+\begin{itemize}
+    \item Aucun mot de passe en dur dans les manifestes : les identifiants de base de données sont injectés via le Secret Kubernetes \texttt{marketplace-db} et le mot de passe Grafana via le Secret \texttt{grafana-admin}.
+    \item Dans Jenkins, les secrets (\texttt{marketplace-db-password}, \texttt{nvd-api-key}) sont stockés dans le gestionnaire d'identifiants chiffré et injectés uniquement durant la portée de \texttt{withCredentials}.
+\end{itemize}
+
+\section{Sécurisation applicative et conteneurs}
+\begin{itemize}
+    \item \textbf{Authentification vendeur :} hachage des mots de passe avec sel aléatoire de 16 octets et dérivation \textbf{PBKDF2} dans \texttt{SellerAuthService}.
+    \item \textbf{Validation des téléversements :} contrôle strict des images produits côté \texttt{SellerCatalogController} (taille max 5~Mo, vérification des en-têtes binaires JPEG/PNG via \texttt{ImageIO}, en-tête \texttt{X-Content-Type-Options: nosniff}).
+    \item \textbf{Durcissement Kubernetes :} \texttt{automountServiceAccountToken: false} sur \texttt{blackbox} et \texttt{grafana} ; \texttt{ServiceAccount} dédié à droits minimaux (lecture seule) pour Prometheus ; quotas CPU/RAM définis sur tous les conteneurs.
+\end{itemize}
+
+\section{Analyse de vulnérabilités et état d'avancement}
+Le pipeline exécute systématiquement \texttt{npm audit --audit-level=high} pour le frontend et \textbf{Checkstyle 3.6.0} pour la qualité du code Java. L'analyse \textbf{OWASP Dependency-Check 13.0.0} est configurée en stage 7 du \texttt{Jenkinsfile} (activable via le paramètre \texttt{RUN\_SECURITY\_SCAN=true}). En revanche, \textbf{Trivy} et \textbf{SonarQube}, bien que prévus dans le cahier des charges initial, ne sont pas encore intégrés dans le pipeline actuel et constituent une perspective immédiate d'amélioration.
+
+% ==============================================================================
+% 14. DIFFICULTÉS RENCONTRÉES ET SOLUTIONS APPORTÉES
+% ==============================================================================
+\chapter{Difficultés rencontrées et solutions apportées}
+
+\begin{enumerate}
+    \item \textbf{Démarrage concurrent Nginx / CoreDNS dans Kind :} lors du redémarrage du cluster, le pod \texttt{frontend} a échoué temporairement (\texttt{host not found in upstream "api-gateway"}) avant que CoreDNS ne soit prêt. La politique de redémarrage automatique de Kubernetes (\textit{CrashLoopBackOff} puis stabilisation) a permis la reprise normale, et l'ajout d'une boucle de vérification HTTP dans \texttt{deploy.sh} sécurise les déploiements CI/CD.
+    \item \textbf{Saturation disque lors de l'import des images dans Kind :} le stockage d'archives \texttt{.tar} intermédiaires augmentait l'empreinte disque. La solution adoptée dans \texttt{deploy.sh} consiste à utiliser des images de base locales (\texttt{1.0}) et à diffuser directement le flux \texttt{docker save} vers \texttt{ctr images import -} (commit \texttt{627b736}).
+    \item \textbf{Absence de Metrics API (\texttt{kubectl top}) dans Kind :} la supervision initiale ne couvrait que les sondes Blackbox HTTP/TCP, empêchant l'observation CPU/RAM du cluster. Nous avons résolu ce point en ajoutant les permissions RBAC Prometheus et en configurant le scraping direct de cAdvisor, Kubelet et de l'API Server via le proxy Kubernetes, puis en créant le tableau de bord Grafana dédié.
+    \item \textbf{Interruption de \texttt{port-forward} après un déploiement Jenkins :} un nouveau build remplace les pods ciblés et coupe la redirection active. Il convient de relancer \texttt{kubectl port-forward svc/frontend 18080:80} après chaque nouveau déploiement CI/CD.
+\end{enumerate}
+
+% ==============================================================================
+% 15. RÉSULTATS OBTENUS ET PERSPECTIVES D'AMÉLIORATION
+% ==============================================================================
+\chapter{Résultats obtenus et perspectives d'amélioration}
+
+\section{Bilan des réalisations}
+\begin{table}[H]
+\centering
+\caption{État d'avancement des fonctionnalités et briques DevOps}
+\begin{tabularx}{\textwidth}{l c X}
+\toprule
+\textbf{Composant / Exigence} & \textbf{État} & \textbf{Détails} \\
+\midrule
+5 Microservices + Gateway + React & \textcolor{PrimaryGreen}{\textbf{Réalisé}} & Déployés, interconnectés et validés en E2E. \\
+Conteneurisation Docker \& Compose & \textcolor{PrimaryGreen}{\textbf{Réalisé}} & Dockerfiles multi-stage + images légères \texttt{ci-20}. \\
+Pipeline CI/CD Jenkins (17 stages) & \textcolor{PrimaryGreen}{\textbf{Réalisé}} & Build \#31 \texttt{SUCCESS}, tests + déploiement Kind automatisés. \\
+Cluster Kubernetes Kind & \textcolor{PrimaryGreen}{\textbf{Réalisé}} & 2 namespaces, 11 pods actifs, PVC PostgreSQL 2~GiB. \\
+Monitoring Prometheus \& Grafana & \textcolor{PrimaryGreen}{\textbf{Réalisé}} & 13 cibles \texttt{UP}, 2 dashboards (disponibilité + usage cluster). \\
+OWASP / Checkstyle / npm audit & \textcolor{PrimaryGreen}{\textbf{Réalisé}} & Checkstyle et npm audit actifs ; OWASP paramétrable. \\
+Terraform \& Ansible & \textcolor{orange!80!black}{\textbf{À compléter}} & Dossiers initialisés (\texttt{.gitkeep}) dans \texttt{infrastructure/}. \\
+Trivy \& SonarQube & \textcolor{orange!80!black}{\textbf{À compléter}} & Non encore intégrés au \texttt{Jenkinsfile}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Perspectives d'amélioration}
+\begin{itemize}
+    \item \textbf{Sécurité et qualité étendues :} intégrer un scan d'images \textbf{Trivy} avant l'import dans Kind et un serveur \textbf{SonarQube Community Build} pour l'analyse de dette technique.
+    \item \textbf{Infrastructure as Code :} rédiger les modules \textbf{Terraform} (provisionnement cluster Kind/EKS et namespaces) et playbooks \textbf{Ansible} dans les répertoires déjà structurés.
+    \item \textbf{Métriques applicatives Micrometer :} ajouter \texttt{micrometer-registry-prometheus} aux services Spring Boot pour exposer les métriques JVM et HTTP (\texttt{/actuator/prometheus}).
+    \item \textbf{Migration Cloud AWS :} transférer les manifestes vers \textbf{Amazon EKS}, les images vers \textbf{Amazon ECR} et la base vers \textbf{Amazon RDS}.
+\end{itemize}
+
+% ==============================================================================
+% 16. CONCLUSION GÉNÉRALE
+% ==============================================================================
+\chapter{Conclusion générale}
+
+Ce projet nous a permis de concevoir, déployer et superviser de bout en bout une plateforme e-commerce multi-vendeurs basée sur une architecture microservices \textit{Cloud-Native}. En substituant aux services payants AWS une pile locale cohérente (Docker, Kind, Jenkins, Prometheus, Grafana), nous avons démontré qu'il est possible de reproduire fidèlement un cycle DevOps industriel à coût nul.
+
+L'ensemble des microservices (\texttt{user}, \texttt{catalog}, \texttt{cart}, \texttt{order}, \texttt{notification}), la passerelle \texttt{api-gateway}, l'interface React et PostgreSQL sont aujourd'hui pleinement opérationnels sur Kubernetes, mis à jour automatiquement par un pipeline Jenkins à 17 étapes (Build \#31 validé), et supervisés en temps réel par Prometheus et Grafana tant sur le plan applicatif que sur l'usage CPU, mémoire, réseau et disque du cluster.
+
+% ==============================================================================
+% 17. RÉFÉRENCES BIBLIOGRAPHIQUES ET WEBOGRAPHIQUES
+% ==============================================================================
+\chapter*{Références bibliographiques et webographiques}
+\addcontentsline{toc}{chapter}{Références bibliographiques et webographiques}
+
+\begin{enumerate}
+    \item Spring Boot Documentation (v4.1) \& Spring Cloud Gateway Reference — \url{https://spring.io/projects/spring-boot}
+    \item React Documentation (v19) \& Vite Guide — \url{https://react.dev/}
+    \item Docker & Docker Compose Documentation — \url{https://docs.docker.com/}
+    \item Kubernetes Documentation (v1.37) — \url{https://kubernetes.io/docs/}
+    \item Kind (Kubernetes IN Docker) User Guide — \url{https://kind.sigs.k8s.io/}
+    \item Jenkins Pipeline Syntax & Declarative Reference — \url{https://www.jenkins.io/doc/book/pipeline/}
+    \item Prometheus Monitoring & PromQL Reference — \url{https://prometheus.io/docs/}
+    \item Grafana Provisioning & Dashboards Documentation — \url{https://grafana.com/docs/}
+    \item PostgreSQL 17 Official Documentation — \url{https://www.postgresql.org/docs/17/}
+    \item OWASP Dependency-Check Maven Plugin — \url{https://owasp.org/www-project-dependency-check/}
+\end{enumerate}
+
+% ==============================================================================
+% 18. ANNEXES
+% ==============================================================================
+\chapter*{Annexes}
+\addcontentsline{toc}{chapter}{Annexes}
+
+\section*{Annexe A — Script de déploiement CD (\texttt{infrastructure/jenkins/deploy.sh})}
+\begin{lstlisting}[language=bash]
+#!/usr/bin/env bash
+set -euo pipefail
+
+services='user-service catalog-service cart-service order-service notification-service api-gateway frontend'
+tag="ci-${BUILD_NUMBER:?BUILD_NUMBER requis}"
+namespace=marketplace
+kind_node=${KIND_NODE:-devops-marketplace-control-plane}
+export KUBECONFIG=${KUBECONFIG:-/var/jenkins_home/kubeconfig-kind}
+
+case "${1:-}" in
+    build)
+        docker version
+        kubectl get node "$kind_node"
+        context=$(mktemp -d)
+        trap 'rm -rf "$context"' EXIT
+        base_tag=${CD_BASE_TAG:-1.0}
+        for service in $services; do
+            base_image="marketplace/$service:$base_tag"
+            ...
+            docker build --pull=false --provenance=false \
+                --build-arg "BASE_IMAGE=$base_image" \
+                -f "infrastructure/jenkins/$dockerfile" \
+                -t "marketplace/$service:$tag" "$context"
+        done
+        ;;
+    load)
+        set --
+        for service in $services; do set -- "$@" "marketplace/$service:$tag"; done
+        docker save "$@" | docker exec -i "$kind_node" ctr --namespace k8s.io images import -
+        ;;
+    deploy)
+        for service in $services; do
+            kubectl -n "$namespace" set image "deployment/$service" "$service=marketplace/$service:$tag"
+        done
+        for service in $services; do
+            kubectl -n "$namespace" rollout status "deployment/$service" --timeout=180s
+        done
+        ;;
+esac
+\end{lstlisting}
+
+\section*{Annexe B — Extrait du Dockerfile multi-stage backend (\texttt{order-service/Dockerfile})}
+\begin{lstlisting}
+FROM eclipse-temurin:21-jdk AS build
+WORKDIR /app
+COPY . .
+RUN sh ./mvnw -B -DskipTests package
+RUN cp target/*.jar /app.jar
+
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY --from=build /app.jar app.jar
+EXPOSE 8084
+ENTRYPOINT ["java", "-jar", "app.jar"]
+\end{lstlisting}
+
+\section*{Annexe C — Extrait des manifestes Kubernetes (\texttt{order-service.yaml} et \texttt{monitoring.yaml})}
+\begin{lstlisting}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  namespace: marketplace
+spec:
+  replicas: 1
+  template:
+    spec:
+      containers:
+        - name: order-service
+          image: marketplace/order-service:1.0
+          ports: [{containerPort: 8084}]
+          resources:
+            requests: {memory: "128Mi", cpu: "100m"}
+            limits: {memory: "768Mi"}
+          envFrom:
+            - configMapRef: {name: marketplace-config}
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=70"
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://postgres:5432/order_db"
+\end{lstlisting}
+
+\begin{lstlisting}
+# Extrait Prometheus scraping cluster dans monitoring.yaml
+- job_name: kubernetes-cadvisor
+  scheme: https
+  tls_config:
+    ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+  bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+  kubernetes_sd_configs:
+    - role: node
+  relabel_configs:
+    - action: labelmap
+      regex: __meta_kubernetes_node_label_(.+)
+    - target_label: __address__
+      replacement: kubernetes.default.svc:443
+    - source_labels: [__meta_kubernetes_node_name]
+      regex: (.+)
+      target_label: __metrics_path__
+      replacement: /api/v1/nodes/${1}/proxy/metrics/cadvisor
+\end{lstlisting}
+
+\end{document}
