@@ -15,7 +15,7 @@ for service in user-service catalog-service cart-service order-service notificat
 done
 (
     cd frontend
-    npx @sonar/scan \
+    npm exec --yes --package @sonar/scan@5.1.0 -- sonar-scanner-npm \
         -Dsonar.host.url="$sonar_url" \
         -Dsonar.projectKey=devops-m-frontend \
         -Dsonar.sources=src \
