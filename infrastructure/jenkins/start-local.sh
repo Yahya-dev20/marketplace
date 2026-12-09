@@ -39,8 +39,9 @@ docker volume create marketplace_jenkins_home >/dev/null
 # Pass the current non-loopback resolver explicitly while keeping Docker's
 # embedded DNS for names on docker_default and kind.
 dns_args=()
-dns_server=$(awk '$1 == "nameserver" && $2 !~ /^127\./ && $2 != "::1" { print $2; exit }' /etc/resolv.conf)
-if [ -n "$dns_server" ]; then dns_args=(--dns "$dns_server"); fi
+while IFS= read -r dns_server; do
+    dns_args+=(--dns "$dns_server")
+done < <(awk '$1 == "nameserver" && $2 !~ /^127\./ && $2 != "::1" { print $2 }' /etc/resolv.conf)
 
 kind get kubeconfig --internal --name devops-marketplace |
     docker run --rm -i --user 0 \
