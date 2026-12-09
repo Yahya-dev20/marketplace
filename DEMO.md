@@ -47,7 +47,7 @@ kubectl --context kind-devops-marketplace top pods -n marketplace
 curl --fail http://127.0.0.1:5001/v2/
 curl --fail http://127.0.0.1:5001/v2/_catalog
 curl --fail http://127.0.0.1:5001/v2/marketplace/frontend/tags/list
-curl --fail --head http://127.0.0.1:5001/v2/marketplace/frontend/manifests/ci-N
+curl --fail --head --header 'Accept: application/vnd.oci.image.manifest.v1+json' http://127.0.0.1:5001/v2/marketplace/frontend/manifests/ci-N
 kubectl --context kind-devops-marketplace -n marketplace get deployments -o 'custom-columns=APP:.metadata.name,IMAGE:.spec.template.spec.containers[0].image,READY:.status.readyReplicas'
 ```
 

@@ -47,7 +47,8 @@ case "${1:-}" in
     verify-registry)
         test "$(curl --fail --silent "http://$registry_http_host/v2/" | tr -d '\n')" = '{}'
         for service in $services; do
-            curl --fail --silent --head \
+            curl --fail --silent --show-error --head \
+                --header 'Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
                 "http://$registry_http_host/v2/marketplace/$service/manifests/$tag" >/dev/null
         done
         check="registry-pull-check-${BUILD_NUMBER}"
