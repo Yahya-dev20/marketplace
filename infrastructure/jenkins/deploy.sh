@@ -31,7 +31,7 @@ case "${1:-}" in
                 cp "$1" "$context/app.jar"
                 dockerfile=java-runtime.Dockerfile
             fi
-            docker build --pull=false --provenance=false \
+            docker build --pull=false --provenance=false --network=host \
                 --build-arg "BASE_IMAGE=$base_image" \
                 -f "infrastructure/jenkins/$dockerfile" \
                 -t "marketplace/$service:$tag" "$context"
